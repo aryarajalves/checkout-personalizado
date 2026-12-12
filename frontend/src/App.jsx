@@ -15,6 +15,7 @@ import CustomDomainResolver from './components/checkout/CustomDomainResolver';
 import { BuyerPortalPage } from './components/buyer-portal';
 import LogoutConfirmModal from './components/LogoutConfirmModal';
 import { UserSettingsModal } from './components/user-settings';
+import LiveSalesNotification from './components/notifications/LiveSalesNotification';
 import { useToast } from './context/ToastContext';
 import { AUTH_EXPIRED_EVENT } from './services/authInterceptor';
 
@@ -186,16 +187,16 @@ function App() {
                 initialTab={activeTab === 'coupons' ? 'coupons' : activeTab === 'affiliates' ? 'affiliates' : 'catalog'}
               />
             )}
-            {(['finance', 'subscriptions', 'gateways'].includes(activeTab)) && (
+            {(['finance', 'subscriptions', 'gateways', 'fiscal'].includes(activeTab)) && (
               <FinanceHub
                 currentUser={user}
-                initialTab={activeTab === 'gateways' ? 'gateways' : 'subscriptions'}
+                initialTab={activeTab === 'gateways' ? 'gateways' : activeTab === 'fiscal' ? 'fiscal' : 'subscriptions'}
               />
             )}
-            {(['system', 'users', 'logs', 'backup'].includes(activeTab)) && (
+            {(['system', 'users', 'logs', 'backup', 'security', 'pool'].includes(activeTab)) && (
               <SystemHub
                 currentUser={user}
-                initialTab={activeTab === 'logs' ? 'logs' : activeTab === 'backup' ? 'backup' : 'users'}
+                initialTab={activeTab === 'logs' ? 'logs' : activeTab === 'backup' ? 'backup' : activeTab === 'security' ? 'security' : activeTab === 'pool' ? 'pool' : 'users'}
               />
             )}
           </>
@@ -209,7 +210,7 @@ function App() {
               </div>
               <h2>Olá, {user?.name || 'Usuário'}!</h2>
               <p className="welcome-subtext">
-                Bem-vindo ao <strong>Checkout Jords</strong>. Sua conta está ativa e pronta para uso.
+                Bem-vindo ao <strong>AuraPay</strong>. Sua conta está ativa e pronta para uso.
               </p>
 
               <div className="welcome-info-grid">
@@ -252,6 +253,8 @@ function App() {
           </div>
         )}
       </main>
+
+      <LiveSalesNotification />
 
       <LogoutConfirmModal
         isOpen={showLogoutModal}

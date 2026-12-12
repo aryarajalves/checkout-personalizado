@@ -160,3 +160,22 @@ export async function bulkDeleteOrdersApi(orderIds) {
   return res.json();
 }
 
+export async function fetchRecentPaidSalesApi(sinceId = null, limit = 10) {
+  const params = new URLSearchParams();
+  if (sinceId !== null && sinceId !== undefined) {
+    params.append('since_id', sinceId);
+  }
+  params.append('limit', limit);
+
+  const query = `?${params.toString()}`;
+  const res = await fetch(`/api/v1/sales/recent-paid${query}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.detail || 'Falha ao buscar vendas recentes.');
+  }
+  return res.json();
+}
+
+

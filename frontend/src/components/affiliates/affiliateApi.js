@@ -21,13 +21,13 @@ export async function fetchAffiliateStatsApi() {
   return res.json();
 }
 
-export async function fetchAffiliatesApi({ isActive = null, search = '' } = {}) {
-  const params = new URLSearchParams();
+export async function fetchAffiliatesApi({ isActive = null, search = '', page = 1, limit = 20 } = {}) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (isActive !== null && isActive !== undefined && isActive !== '') {
     params.append('is_active', isActive);
   }
-  if (search) {
-    params.append('search', search);
+  if (search && search.trim()) {
+    params.append('search', search.trim());
   }
   const query = params.toString() ? `?${params.toString()}` : '';
 
@@ -144,13 +144,14 @@ export async function trackAffiliateClickApi(slug, refCode) {
 }
 
 export async function fetchProductsForAffiliatesApi() {
-  const res = await fetch('/api/v1/products', {
+  const res = await fetch('/api/v1/products?limit=100', {
     headers: getAuthHeaders(),
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     throw new Error(error.detail || 'Falha ao carregar lista de produtos.');
   }
-  return res.json();
+  const data = await res.json();
+  return Array.isArray(data) ? data : (data?.items || []);
 }
 

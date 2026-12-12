@@ -52,10 +52,10 @@ export default function Login({ onLoginSuccess }) {
           <div className="auth-header text-left">
             <div className="auth-logo-badge">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                <path d="M8 5v14l11-7z" />
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
               </svg>
             </div>
-            <h2>Checkout Jords</h2>
+            <h2>AuraPay</h2>
             <p>Informe suas credenciais para acessar o painel</p>
           </div>
 
@@ -130,7 +130,7 @@ export default function Login({ onLoginSuccess }) {
         <div className="image-overlay-card">
           <img
             src={loginBanner}
-            alt="Checkout Jords Dashboard"
+            alt="AuraPay Dashboard"
             className="login-feature-img"
             loading="eager"
             fetchPriority="high"

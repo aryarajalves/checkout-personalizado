@@ -1,6 +1,7 @@
 """
 Serviço de Gestão de Afiliados, Rastreamento de Links, Vínculos com Produtos e Extrato de Comissões.
 """
+import math
 import re
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any, Tuple
@@ -21,6 +22,7 @@ from app.schemas.affiliate import (
     AffiliateCommissionResponse,
     AffiliateStatsResponse,
     TrackAffiliateClickResponse,
+    PaginatedAffiliateResponse,
 )
 
 def clean_ref_code(code: str) -> str:
@@ -146,16 +148,15 @@ def update_affiliate(db: Session, affiliate_id: int, payload: AffiliateUpdate) -
     return affiliate
 
 
-def get_affiliates_list(
+def _build_affiliates_query(
     db: Session,
     is_active: Optional[bool] = None,
-    search: Optional[str] = None
-) -> List[AffiliateResponse]:
-    """Lista afiliados com métricas consolidadas de vendas e comissões."""
+    search: Optional[str] = None,
+):
     query = db.query(Affiliate)
     if is_active is not None:
         query = query.filter(Affiliate.is_active == is_active)
-    if search:
+    if search and search.strip():
         pattern = f"%{search.strip().lower()}%"
         query = query.filter(
             or_(
@@ -164,62 +165,92 @@ def get_affiliates_list(
                 func.lower(Affiliate.affiliate_code).like(pattern),
             )
         )
+    return query
 
-    affiliates = query.order_by(desc(Affiliate.created_at)).all()
-    results: List[AffiliateResponse] = []
 
-    for aff in affiliates:
-        commissions = [c for c in aff.commissions if c.status != "canceled"]
-        total_sales_count = len(commissions)
-        total_sales_brl = sum(c.sale_amount_brl for c in commissions)
-        total_commissions_brl = sum(c.amount_brl for c in commissions)
-        total_commissions_paid_brl = sum(c.amount_brl for c in commissions if c.status == "paid")
+def _serialize_affiliate_row(aff: Affiliate) -> AffiliateResponse:
+    commissions = [c for c in aff.commissions if c.status != "canceled"]
+    total_sales_count = len(commissions)
+    total_sales_brl = sum(c.sale_amount_brl for c in commissions)
+    total_commissions_brl = sum(c.amount_brl for c in commissions)
+    total_commissions_paid_brl = sum(c.amount_brl for c in commissions if c.status == "paid")
 
-        links_res = []
-        for l in aff.product_links:
-            prod_name = l.product.name if l.product else None
-            prod_slug = l.product.slug if l.product else ""
-            ref = l.custom_ref_code or aff.affiliate_code
-            eff_comm = l.commission_percent if l.commission_percent is not None else aff.default_commission_percent
-            links_res.append(AffiliateProductLinkResponse(
-                id=l.id,
-                affiliate_id=l.affiliate_id,
-                product_id=l.product_id,
-                product_name=prod_name,
-                product_slug=prod_slug,
-                commission_percent=l.commission_percent,
-                effective_commission_percent=eff_comm,
-                custom_ref_code=l.custom_ref_code,
-                ref_code=ref,
-                clicks_count=l.clicks_count,
-                is_active=l.is_active,
-                affiliate_link=f"/pay/{prod_slug}?ref={ref}" if prod_slug else None,
-                created_at=l.created_at,
-            ))
-
-        results.append(AffiliateResponse(
-            id=aff.id,
-            name=aff.name,
-            email=aff.email,
-            phone=aff.phone,
-            document=aff.document,
-            affiliate_code=aff.affiliate_code,
-            pix_key=aff.pix_key,
-            pix_key_type=aff.pix_key_type,
-            crypto_wallet=aff.crypto_wallet,
-            default_commission_percent=aff.default_commission_percent,
-            is_active=aff.is_active,
-            notes=aff.notes,
-            created_at=aff.created_at,
-            updated_at=aff.updated_at,
-            total_sales_count=total_sales_count,
-            total_sales_brl=round(total_sales_brl, 2),
-            total_commissions_brl=round(total_commissions_brl, 2),
-            total_commissions_paid_brl=round(total_commissions_paid_brl, 2),
-            product_links=links_res,
+    links_res = []
+    for l in aff.product_links:
+        prod_name = l.product.name if l.product else None
+        prod_slug = l.product.slug if l.product else ""
+        ref = l.custom_ref_code or aff.affiliate_code
+        eff_comm = l.commission_percent if l.commission_percent is not None else aff.default_commission_percent
+        links_res.append(AffiliateProductLinkResponse(
+            id=l.id,
+            affiliate_id=l.affiliate_id,
+            product_id=l.product_id,
+            product_name=prod_name,
+            product_slug=prod_slug,
+            commission_percent=l.commission_percent,
+            effective_commission_percent=eff_comm,
+            custom_ref_code=l.custom_ref_code,
+            ref_code=ref,
+            clicks_count=l.clicks_count,
+            is_active=l.is_active,
+            affiliate_link=f"/pay/{prod_slug}?ref={ref}" if prod_slug else None,
+            created_at=l.created_at,
         ))
 
-    return results
+    return AffiliateResponse(
+        id=aff.id,
+        name=aff.name,
+        email=aff.email,
+        phone=aff.phone,
+        document=aff.document,
+        affiliate_code=aff.affiliate_code,
+        pix_key=aff.pix_key,
+        pix_key_type=aff.pix_key_type,
+        crypto_wallet=aff.crypto_wallet,
+        default_commission_percent=aff.default_commission_percent,
+        is_active=aff.is_active,
+        notes=aff.notes,
+        created_at=aff.created_at,
+        updated_at=aff.updated_at,
+        total_sales_count=total_sales_count,
+        total_sales_brl=round(total_sales_brl, 2),
+        total_commissions_brl=round(total_commissions_brl, 2),
+        total_commissions_paid_brl=round(total_commissions_paid_brl, 2),
+        product_links=links_res,
+    )
+
+
+def get_affiliates_list(
+    db: Session,
+    is_active: Optional[bool] = None,
+    search: Optional[str] = None
+) -> List[AffiliateResponse]:
+    """Lista afiliados com métricas consolidadas de vendas e comissões."""
+    query = _build_affiliates_query(db, is_active=is_active, search=search)
+    affiliates = query.order_by(desc(Affiliate.created_at), desc(Affiliate.id)).all()
+    return [_serialize_affiliate_row(aff) for aff in affiliates]
+
+
+def get_affiliates_paginated(
+    db: Session,
+    is_active: Optional[bool] = None,
+    search: Optional[str] = None,
+    page: int = 1,
+    limit: int = 20,
+) -> PaginatedAffiliateResponse:
+    """Lista afiliados com paginação real no banco e busca no WHERE."""
+    query = _build_affiliates_query(db, is_active=is_active, search=search)
+    total = query.count()
+    total_pages = max(1, math.ceil(total / limit)) if total > 0 else 1
+    offset = (page - 1) * limit
+    affiliates = query.order_by(desc(Affiliate.created_at), desc(Affiliate.id)).offset(offset).limit(limit).all()
+    return PaginatedAffiliateResponse(
+        items=[_serialize_affiliate_row(aff) for aff in affiliates],
+        total=total,
+        page=page,
+        limit=limit,
+        total_pages=total_pages,
+    )
 
 
 def link_product_to_affiliate(db: Session, affiliate_id: int, payload: AffiliateProductLinkCreate) -> AffiliateProductLink:

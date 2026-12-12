@@ -110,6 +110,24 @@ def test_create_ab_test_success_and_validations():
     assert data["variant_b_price_brl"] == 147.0
     assert data["split_ratio"] == 50
     assert data["is_active"] is True
+    # Aliases preenchidos na resposta
+    assert data["offer_a_id"] == 1
+    assert data["offer_b_id"] == 2
+    assert data["offer_a_price_brl"] == 197.0
+    assert data["offer_b_price_brl"] == 147.0
+
+    # 3. Criar com payload usando chaves 'offer_a_id' e 'offer_b_id' (compatibilidade frontend)
+    res_alias = client.post("/api/v1/ab-tests/product/1", json={
+        "name": "Teste Criado via Alias de Ofertas",
+        "offer_a_id": 1,
+        "offer_b_id": 2,
+        "split_ratio": 50
+    })
+    assert res_alias.status_code == 201
+    data_alias = res_alias.json()
+    assert data_alias["name"] == "Teste Criado via Alias de Ofertas"
+    assert data_alias["variant_a_offer_id"] == 1
+    assert data_alias["variant_b_offer_id"] == 2
 
 
 def test_track_ab_test_events_and_conversion_rates():

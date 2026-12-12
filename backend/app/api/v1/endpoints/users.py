@@ -1,10 +1,12 @@
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Request
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.config import settings
+from app.core.logger import logger
+from app.core.rate_limit import check_login_rate_limit, reset_login_rate_limit
 from app.core.security import (
     verify_password,
     get_password_hash,
@@ -20,6 +22,7 @@ from app.schemas.user import (
     Token,
     UserResponse,
     UserUpdate,
+    AdminUserCreate,
     BulkDeleteRequest,
     InviteCreate,
     InviteResponse,
@@ -80,7 +83,14 @@ def require_superadmin(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 @router.post("/login", response_model=Token)
-def login(login_data: UserLogin, db: Session = Depends(get_db)):
+def login(login_data: UserLogin, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        client_ip = forwarded.split(",")[0].strip()
+
+    # Proteção de Rate Limit e Força Bruta
+    check_login_rate_limit(client_ip, login_data.email)
     user = db.query(User).filter(User.email == login_data.email).first()
     if not user or not verify_password(login_data.password, user.hashed_password):
         raise HTTPException(
@@ -92,6 +102,7 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Usuário inativo",
         )
+    reset_login_rate_limit(client_ip, login_data.email)
     access_token = create_access_token(data={"sub": str(user.id), "role": user.role})
     return Token(
         access_token=access_token,
@@ -264,6 +275,36 @@ def list_users(
 ):
     return db.query(User).order_by(User.id.asc()).all()
 
+@router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def create_user_direct(
+    payload: AdminUserCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin_or_superadmin)
+):
+    clean_email = payload.email.strip().lower()
+    existing = db.query(User).filter(User.email == clean_email).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Já existe um usuário cadastrado com este e-mail."
+        )
+    if payload.role not in ["admin", "user"]:
+        raise HTTPException(status_code=400, detail="Perfil inválido.")
+
+    new_user = User(
+        name=payload.name.strip(),
+        email=clean_email,
+        phone=payload.phone.strip() if payload.phone and payload.phone.strip() else None,
+        hashed_password=get_password_hash(payload.password),
+        role=payload.role,
+        is_active=True,
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    logger.info(f"Usuário '{new_user.email}' (role={new_user.role}) criado diretamente por '{current_user.email}'.")
+    return new_user
+
 @router.patch("/users/{user_id}", response_model=UserResponse)
 def update_user(
     user_id: int,
@@ -282,13 +323,27 @@ def update_user(
             detail="Não é permitido editar as informações do Super Admin."
         )
 
-    # Apenas admin ou user podem ser atribuídos
-    if user_update.role not in ["admin", "user"]:
-        raise HTTPException(status_code=400, detail="Perfil inválido.")
+    if user_update.role is not None:
+        if user_update.role not in ["admin", "user"]:
+            raise HTTPException(status_code=400, detail="Perfil inválido.")
+        target_user.role = user_update.role
 
-    target_user.role = user_update.role
+    if user_update.name is not None:
+        clean_name = user_update.name.strip()
+        if len(clean_name) < 2:
+            raise HTTPException(status_code=400, detail="O nome deve ter pelo menos 2 caracteres.")
+        target_user.name = clean_name
+
+    if user_update.email is not None:
+        clean_email = user_update.email.strip().lower()
+        duplicate = db.query(User).filter(User.email == clean_email, User.id != target_user.id).first()
+        if duplicate:
+            raise HTTPException(status_code=400, detail="Já existe outro usuário utilizando este e-mail.")
+        target_user.email = clean_email
+
     db.commit()
     db.refresh(target_user)
+    logger.info(f"Usuário ID {target_user.id} atualizado por '{current_user.email}'.")
     return target_user
 
 @router.delete("/users/{user_id}")

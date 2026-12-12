@@ -1,5 +1,5 @@
 import re
-from pydantic import BaseModel, EmailStr, ConfigDict, field_validator
+from pydantic import BaseModel, EmailStr, ConfigDict, field_validator, Field
 from typing import Optional, Literal, List
 from datetime import datetime
 
@@ -33,7 +33,21 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class UserUpdate(BaseModel):
-    role: Literal["admin", "user"]
+    role: Optional[Literal["admin", "user"]] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=120)
+    email: Optional[EmailStr] = None
+
+class AdminUserCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+    phone: Optional[str] = Field(None, max_length=40)
+    password: str
+    role: Literal["admin", "user"] = "user"
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, v: str) -> str:
+        return validate_password_strength_func(v)
 
 class BulkDeleteRequest(BaseModel):
     ids: List[int]

@@ -172,14 +172,14 @@ describe('AffiliateManagement Component', () => {
 
     expect(screen.getByTestId('affiliate-form-modal')).toBeInTheDocument();
 
+    const userSearchInput = screen.getByTestId('input-search-affiliate-user');
+    fireEvent.focus(userSearchInput);
+
     await waitFor(() => {
-      expect(screen.getByTestId('select-affiliate-user')).toBeInTheDocument();
-      expect(screen.getByRole('option', { name: /Novo Parceiro/i })).toBeInTheDocument();
+      expect(screen.getByTestId('affiliate-user-option-99')).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByTestId('select-affiliate-user'), {
-      target: { value: '99' },
-    });
+    fireEvent.click(screen.getByTestId('affiliate-user-option-99'));
 
     fireEvent.change(screen.getByTestId('input-affiliate-code'), {
       target: { value: 'NOVO10' },

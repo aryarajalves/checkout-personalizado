@@ -5,19 +5,15 @@ import CheckoutCustomerForm from './CheckoutCustomerForm';
 import CheckoutPaymentMethods from './CheckoutPaymentMethods';
 import CheckoutOrderResult from './CheckoutOrderResult';
 import CheckoutOrderBump from './CheckoutOrderBump';
-import CheckoutCountdownBar from './CheckoutCountdownBar';
-import CheckoutCouponBox from './CheckoutCouponBox';
+import CheckoutCountdownBar from './CheckoutCountdownBar'; import CheckoutCouponBox from './CheckoutCouponBox';
 import ExitIntentModal from './ExitIntentModal';
 import SocialProofToast from './SocialProofToast';
-import useExitIntent from './useExitIntent';
-import useLeadCapture from '../recovery/useLeadCapture';
-import useAffiliateRef from './useAffiliateRef';
-import useCheckoutABTest from './useCheckoutABTest';
-import '../../styles/checkout-pix.css'; import '../../styles/checkout-conversion.css';
-import '../../styles/checkout-hybrid.css'; import '../../styles/proposals.css';
+import useExitIntent from './useExitIntent'; import useLeadCapture from '../recovery/useLeadCapture';
+import useAffiliateRef from './useAffiliateRef'; import useCheckoutABTest from './useCheckoutABTest';
+import '../../styles/checkout-pix.css'; import '../../styles/checkout-conversion.css'; import '../../styles/checkout-hybrid.css'; import '../../styles/proposals.css';
 import ProposalCheckoutBanner from './ProposalCheckoutBanner';
 import { useProposal } from './useProposal';
-import { validateEmail, validateCpf, formatCurrency, validateCardFields, buildCheckoutPayload, calculateCheckoutTotals, isProposalExpired } from './checkoutUtils';
+import { validateEmail, validateCpf, validateCardFields, buildCheckoutPayload, calculateCheckoutTotals, isProposalExpired, scrollToFirstCheckoutError, getCheckoutSubmitLabel } from './checkoutUtils';
 import { Lock, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import { initAllPixels, trackPixelPageView, trackPixelInitiateCheckout, trackPixelPurchase } from './pixelService';
 import { useUtmParams } from './useUtmParams';
@@ -54,12 +50,13 @@ export default function CheckoutPage({ slug, domain }) {
   const [hybridData, setHybridData] = useState({ pixAmount: 0, cardAmount: 0, card2Amount: 0, cardData: emptyCard, card2Data: emptyCard });
   const [asaasData, setAsaasData] = useState({ installments: 2 });
   const [errors, setErrors] = useState({});
+  const isAddressRequired = Boolean(product?.require_shipping_address || (product?.require_billing_address && (paymentMethod === 'credit_card' || paymentMethod.startsWith('hybrid') || paymentMethod === 'asaas_installments')));
 
   const { abTestId, abTestVariant, abOffer, triggerABInitiate } = useCheckoutABTest(product, slug);
   useEffect(() => { if (abOffer) setSelectedOffer(abOffer); }, [abOffer]);
 
   useLeadCapture({ product, selectedOffer, formData, appliedCoupon, selectedBumpIds, abTestId, abTestVariant });
-  const { isPreFilled } = usePreFilledCheckout({ product, selectedOffer, selectedBumpIds, setFormData, setAppliedCoupon, appliedCoupon });
+  const { isPreFilled } = usePreFilledCheckout({ product, selectedOffer, selectedBumpIds, setFormData, setAppliedCoupon, appliedCoupon, setPaymentMethod });
   const affiliateCode = useAffiliateRef(slug);
   const utmParams = useUtmParams();
 
@@ -143,9 +140,7 @@ export default function CheckoutPage({ slug, domain }) {
     triggerInitiateCheckout();
     setCryptoData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-  const handleToggleBump = (bumpId) => {
-    setSelectedBumpIds((prev) => prev.includes(bumpId) ? prev.filter((id) => id !== bumpId) : [...prev, bumpId]);
-  };
+  const handleToggleBump = (bumpId) => setSelectedBumpIds((prev) => prev.includes(bumpId) ? prev.filter((id) => id !== bumpId) : [...prev, bumpId]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -159,13 +154,12 @@ export default function CheckoutPage({ slug, domain }) {
     if ((product?.require_cpf || paymentMethod === 'asaas_installments') && (!formData.cpf || !validateCpf(formData.cpf))) {
       newErrors.cpf = 'Informe um CPF válido.';
     }
-    if (product?.require_billing_address && (paymentMethod === 'credit_card' || paymentMethod.startsWith('hybrid') || paymentMethod === 'asaas_installments')) {
+    if (isAddressRequired) {
       const addressVal = validateBillingAddress();
       if (!addressVal.isValid) Object.assign(newErrors, addressVal.errors);
     }
-    if (paymentMethod === 'credit_card') {
-      Object.assign(newErrors, validateCardFields(cardData));
-    } else if (paymentMethod === 'hybrid_pix_card') {
+    if (paymentMethod === 'credit_card') Object.assign(newErrors, validateCardFields(cardData));
+    else if (paymentMethod === 'hybrid_pix_card') {
       if (!hybridData.pixAmount || hybridData.pixAmount <= 0) newErrors.pixAmount = 'Informe o valor do Pix.';
       if (!hybridData.cardAmount || hybridData.cardAmount <= 0) newErrors.cardAmount = 'Informe o valor do Cartão.';
       Object.assign(newErrors, validateCardFields(hybridData.cardData));
@@ -185,7 +179,7 @@ export default function CheckoutPage({ slug, domain }) {
       formData, paymentMethod: activeMethod, cardData, cryptoData, hybridData, asaasData, product,
       selectedOffer, selectedBumpIds, appliedCoupon, affiliateCode, utmParams,
       proposalCode: proposal?.proposal_code, abTestId, abTestVariant, cardFallbackApplied: isFallback,
-      billingAddress,
+      billingAddress, walletType: options.walletType, walletToken: options.walletToken,
     });
     const orderResult = await processCheckoutApi(payload);
     setCreatedOrder(orderResult);
@@ -194,6 +188,26 @@ export default function CheckoutPage({ slug, domain }) {
       trackPixelPurchase(orderResult, product);
     }
     return orderResult;
+  };
+
+  const handlePayWithWallet = async (walletType, walletToken) => {
+    const newErrors = {};
+    if (!formData.name || formData.name.trim().length < 3) newErrors.name = 'Informe seu nome completo antes de pagar.';
+    if (!formData.email || !validateEmail(formData.email)) newErrors.email = 'Informe um e-mail válido para receber o acesso.';
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      setSubmitError('Preencha seu nome e e-mail para receber o acesso ao produto após o pagamento.');
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await executeCheckout({ overrideMethod: 'digital_wallet', walletType, walletToken });
+    } catch (err) {
+      setSubmitError(err.message || 'Erro ao processar compra com carteira digital.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const {
@@ -205,7 +219,11 @@ export default function CheckoutPage({ slug, domain }) {
 
   const handleSubmit = async (e) => {
     if (e?.preventDefault) e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      setSubmitError('Preencha os campos obrigatórios destacados acima para continuar.');
+      scrollToFirstCheckoutError();
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -278,18 +296,12 @@ export default function CheckoutPage({ slug, domain }) {
     );
   }
 
-  if (proposal && isProposalExpired(proposal)) {
-    return <CheckoutExpiredOfferScreen proposal={proposal} product={product} slug={slug} />;
-  }
-
+  if (proposal && isProposalExpired(proposal)) return <CheckoutExpiredOfferScreen proposal={proposal} product={product} slug={slug} />;
   if (hasProposalParam && (proposalError || (!proposal && !loadingProposal))) {
     const rawProposalCode = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('proposal') : '';
     return <CheckoutExpiredOfferScreen proposal={{ proposal_code: rawProposalCode, title: 'Proposta Exclusiva' }} product={product} slug={slug} />;
   }
-
-  if (product && product.is_active === false) {
-    return <CheckoutExpiredOfferScreen product={product} slug={slug} isProductInactive={true} />;
-  }
+  if (product && product.is_active === false) return <CheckoutExpiredOfferScreen product={product} slug={slug} isProductInactive={true} />;
 
   const {
     activeBumps, selectedBumpsList, currentPriceUsd, usdRate,
@@ -349,17 +361,6 @@ export default function CheckoutPage({ slug, domain }) {
               />
             ) : (
               <form onSubmit={handleSubmit} noValidate>
-                {submitError && (
-                  <div
-                    className="checkout-submit-error"
-                    data-testid="checkout-submit-error"
-                    style={{ marginBottom: 16, padding: '10px 14px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#b91c1c', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}
-                  >
-                    <AlertCircle size={16} />
-                    <span>{submitError}</span>
-                  </div>
-                )}
-
                 {/* Vídeo de Vendas (Mini-VSL) ou Player de Áudio WhatsApp no Topo (#13) */}
                 <CheckoutHeaderMedia product={product} />
 
@@ -402,30 +403,38 @@ export default function CheckoutPage({ slug, domain }) {
                   onHybridChange={setHybridData}
                   asaasData={asaasData}
                   onAsaasChange={(inst) => setAsaasData({ installments: inst })}
+                  onPayWithWallet={handlePayWithWallet}
+                  submittingWallet={submitting}
                   totalPriceBrl={finalTotalBrl}
                   product={product}
                   errors={errors}
                 />
 
-                {/* Endereço de Cobrança & Antifraude (ViaCEP) (#21) */}
-                {Boolean(product?.require_billing_address) && (paymentMethod === 'credit_card' || paymentMethod.startsWith('hybrid') || paymentMethod === 'asaas_installments') && (
-                  <CheckoutBillingAddress billingAddress={billingAddress} onChange={handleAddressChange} onCepBlur={handleCepLookup} errors={addressErrors} loadingCep={loadingCep} cepNotice={cepNotice} />
+                {/* Endereço de Cobrança / Entrega (ViaCEP) (#21) */}
+                {isAddressRequired && (
+                  <CheckoutBillingAddress billingAddress={billingAddress} onChange={handleAddressChange} onCepBlur={handleCepLookup} errors={addressErrors} loadingCep={loadingCep} cepNotice={cepNotice} isShipping={Boolean(product?.require_shipping_address)} />
                 )}
 
                 {/* Botão de Finalização */}
                 <div className="checkout-action-box">
+                  {submitError && (
+                    <div
+                      className="checkout-submit-error"
+                      data-testid="checkout-submit-error"
+                      role="alert"
+                      style={{ marginBottom: 12, padding: '10px 14px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#b91c1c', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
                   <button type="submit" disabled={submitting} className="checkout-submit-btn" data-testid="checkout-submit-button">
                     {submitting ? (
                       <><Loader2 className="checkout-spinner" size={20} /><span>Processando compra...</span></>
                     ) : (
                       <>
                         <span>
-                          {paymentMethod === 'pix' ? `Gerar Pix • ${formatCurrency(finalTotalBrl, 'BRL')}`
-                            : paymentMethod === 'credit_card' ? `Pagar com Cartão • ${formatCurrency(finalTotalBrl, 'BRL')}`
-                            : paymentMethod === 'asaas_installments' ? `Gerar Carnê Asaas • ${formatCurrency(finalTotalBrl, 'BRL')}`
-                            : paymentMethod === 'hybrid_pix_card' ? `Pagar Pix + Cartão • ${formatCurrency(finalTotalBrl, 'BRL')}`
-                            : paymentMethod === 'hybrid_two_cards' ? `Pagar com 2 Cartões • ${formatCurrency(finalTotalBrl, 'BRL')}`
-                            : `Pagar em Cripto • ${formatCurrency(finalTotalUsd || currentPriceUsd || finalTotalBrl, (finalTotalUsd || currentPriceUsd) ? 'USD' : 'BRL')}`}
+                          {getCheckoutSubmitLabel({ paymentMethod, finalTotalBrl, finalTotalUsd, currentPriceUsd })}
                         </span>
                         <ArrowRight size={18} />
                       </>

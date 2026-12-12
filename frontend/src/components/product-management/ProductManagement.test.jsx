@@ -127,8 +127,13 @@ describe('ProductManagement Component', () => {
     const slugInput = screen.getByTestId('input-product-slug');
     expect(slugInput.value).toBe('mentoria-exclusiva');
 
+    // Alterna para aba de Preço & Pagamento
+    fireEvent.click(screen.getByTestId('tab-product-pricing'));
     const priceInput = screen.getByTestId('input-product-price-brl');
     fireEvent.change(priceInput, { target: { value: '497.00' } });
+
+    // Alterna para aba de Checkout & Pixels
+    fireEvent.click(screen.getByTestId('tab-product-checkout-pixels'));
 
     // Testa checkbox de exigir CPF
     const cpfToggle = screen.getByTestId('toggle-product-require-cpf');

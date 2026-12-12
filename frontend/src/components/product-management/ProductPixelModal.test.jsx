@@ -4,10 +4,14 @@ import React from 'react';
 import { ProductPixelModal } from './ProductPixelModal';
 import * as productApi from './productApi';
 
-vi.mock('./productApi', () => ({
-  fetchProductPixelConfigApi: vi.fn(),
-  updateProductPixelConfigApi: vi.fn(),
-}));
+vi.mock('./productApi', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    fetchProductPixelConfigApi: vi.fn(),
+    updateProductPixelConfigApi: vi.fn(),
+  };
+});
 
 describe('ProductPixelModal - Configuração de Multi-Pixels do Produto', () => {
   const mockProduct = {

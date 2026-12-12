@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
+import PaginationBar from '../common/PaginationBar';
 
 export default function AffiliateListTab({
   affiliates = [],
@@ -26,6 +27,7 @@ export default function AffiliateListTab({
   onRemoveProductLink,
   copiedLink,
   onCopyLink,
+  pagination = null,
 }) {
   const [linkToDelete, setLinkToDelete] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -230,6 +232,19 @@ export default function AffiliateListTab({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {pagination && (
+        <div style={{ marginTop: '14px', borderRadius: '14px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+          <PaginationBar
+            currentPage={pagination.currentPage}
+            pageSize={pagination.pageSize}
+            totalItems={pagination.totalItems}
+            onPageChange={pagination.onPageChange}
+            itemLabel="afiliados"
+            testId="affiliates-pagination-bar"
+          />
         </div>
       )}
 

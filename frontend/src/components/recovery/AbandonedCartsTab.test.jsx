@@ -318,5 +318,57 @@ describe('AbandonedCartsTab Component', () => {
     fireEvent.click(page3Btn);
     expect(handlePageChange).toHaveBeenCalledWith(3);
   });
+
+  it('permite desmarcar carrinho recuperado retornando para abandonado e fechar aviso com botão X', async () => {
+    const recoveredCart = [
+      {
+        id: 99,
+        customer_name: 'Ana Souza',
+        customer_email: 'ana@teste.com',
+        customer_phone: '11988887777',
+        customer_phone_formatted: '(11) 98888-7777',
+        customer_phone_ddi: '55',
+        product_name: 'Curso Astro',
+        status: 'recovered',
+        estimated_amount_brl: 150.0,
+        created_at: '2026-10-18T10:00:00Z',
+      },
+    ];
+
+    vi.spyOn(recoveryApi, 'updateAbandonedCartApi').mockResolvedValue({ id: 99, status: 'abandoned' });
+
+    render(
+      <AbandonedCartsTab
+        carts={recoveredCart}
+        totalCarts={1}
+        currentPage={1}
+        pageSize={20}
+        onPageChange={vi.fn()}
+        searchQuery=""
+        onSearchChange={vi.fn()}
+        statusFilter="all"
+        onStatusFilterChange={vi.fn()}
+        onDeleteCart={vi.fn()}
+        onBulkDeleteCarts={vi.fn()}
+      />
+    );
+
+    const unmarkBtn = screen.getByTestId('btn-unmark-recovered-99');
+    expect(unmarkBtn).toBeInTheDocument();
+    expect(unmarkBtn).toHaveTextContent('Não Recuperado');
+
+    fireEvent.click(unmarkBtn);
+
+    await waitFor(() => {
+      expect(recoveryApi.updateAbandonedCartApi).toHaveBeenCalledWith(99, { status: 'abandoned' });
+      expect(screen.getByTestId('recovery-feedback-banner')).toBeInTheDocument();
+      expect(screen.getByText(/Carrinho retornado para o status Abandonado/i)).toBeInTheDocument();
+    });
+
+    const closeAlertBtn = screen.getByTestId('btn-close-alert');
+    fireEvent.click(closeAlertBtn);
+
+    expect(screen.queryByTestId('recovery-feedback-banner')).not.toBeInTheDocument();
+  });
 });
 

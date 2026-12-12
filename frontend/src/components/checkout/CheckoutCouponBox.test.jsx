@@ -4,14 +4,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CheckoutCouponBox from './CheckoutCouponBox';
 import * as checkoutApi from './checkoutApi';
 
-vi.mock('./checkoutApi', async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    validateCouponApi: vi.fn(),
-  };
-});
-
 describe('CheckoutCouponBox Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -33,7 +25,7 @@ describe('CheckoutCouponBox Component', () => {
 
   it('validates and applies coupon successfully on button click', async () => {
     const handleApplyMock = vi.fn();
-    vi.mocked(checkoutApi.validateCouponApi).mockResolvedValueOnce({
+    const validateSpy = vi.spyOn(checkoutApi, 'validateCouponApi').mockResolvedValue({
       valid: true,
       code: 'PROMO15',
       discount_percent: 15.0,
@@ -60,7 +52,7 @@ describe('CheckoutCouponBox Component', () => {
     fireEvent.click(applyBtn);
 
     await waitFor(() => {
-      expect(checkoutApi.validateCouponApi).toHaveBeenCalledWith('PROMO15', 'produto-teste', []);
+      expect(validateSpy).toHaveBeenCalledWith('PROMO15', 'produto-teste', []);
       expect(handleApplyMock).toHaveBeenCalledWith(
         expect.objectContaining({
           code: 'PROMO15',
@@ -71,7 +63,7 @@ describe('CheckoutCouponBox Component', () => {
   });
 
   it('displays error message when API rejects coupon', async () => {
-    vi.mocked(checkoutApi.validateCouponApi).mockRejectedValueOnce(
+    const validateSpy = vi.spyOn(checkoutApi, 'validateCouponApi').mockRejectedValue(
       new Error('Este cupom de desconto já expirou.')
     );
 

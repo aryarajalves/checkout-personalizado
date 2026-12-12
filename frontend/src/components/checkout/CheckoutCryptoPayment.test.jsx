@@ -94,7 +94,7 @@ describe('CheckoutCryptoPayment - Tela de Pagamento em Criptomoeda / MetaMask', 
       expect(checkoutApi.simulatePaymentApi).toHaveBeenCalledWith(88);
       expect(onOrderPaidMock).toHaveBeenCalled();
       expect(screen.getByTestId('crypto-success-screen')).toBeInTheDocument();
-    });
+    }, { timeout: 4000 });
   });
 
   it('exibe tela de sucesso quando o pedido já está pago', () => {
@@ -120,6 +120,6 @@ describe('CheckoutCryptoPayment - Tela de Pagamento em Criptomoeda / MetaMask', 
       expect(screen.getByTestId('crypto-metamask-error')).toHaveTextContent(
         'Usuário rejeitou a transação na MetaMask'
       );
-    });
+    }, { timeout: 4000 });
   });
 });

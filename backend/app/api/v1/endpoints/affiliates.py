@@ -21,6 +21,7 @@ from app.schemas.affiliate import (
     AffiliateStatsResponse,
     TrackAffiliateClickRequest,
     TrackAffiliateClickResponse,
+    PaginatedAffiliateResponse,
 )
 from app.services import affiliate_service
 
@@ -123,15 +124,19 @@ def join_as_affiliate(
     return AffiliateResponse.model_validate(aff)
 
 
-@router.get("", response_model=List[AffiliateResponse])
+@router.get("", response_model=PaginatedAffiliateResponse)
 def list_affiliates(
     is_active: Optional[bool] = None,
     search: Optional[str] = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lista todos os afiliados cadastrados com métricas individuais de vendas e links."""
-    return affiliate_service.get_affiliates_list(db, is_active=is_active, search=search)
+    """Lista afiliados cadastrados com paginação real no banco e busca no WHERE."""
+    return affiliate_service.get_affiliates_paginated(
+        db, is_active=is_active, search=search, page=page, limit=limit
+    )
 
 
 @router.post("", response_model=AffiliateResponse, status_code=status.HTTP_201_CREATED)

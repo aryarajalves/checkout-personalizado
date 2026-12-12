@@ -10,6 +10,7 @@ import re
 import urllib.parse
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple, List
+from concurrent.futures import ThreadPoolExecutor
 import httpx
 from sqlalchemy.orm import Session
 
@@ -21,6 +22,7 @@ from app.models.product import Product, ProductOffer
 EVENT_LABELS = {
     "order.approved": "Compra Aprovada",
     "order.waiting_payment": "Pix Gerado",
+    "order.bank_slip_generated": "Boleto Gerado",
     "order.refunded": "Reembolso",
     "order.chargeback": "Chargeback",
     "order.card_declined": "Cartão Recusado",
@@ -39,6 +41,8 @@ def generate_hmac_signature(payload_json: str, secret_key: str) -> str:
 STATUS_PORTUGUESE = {
     "paid": "Compra Aprovada",
     "waiting_payment": "Pix Gerado",
+    "waiting_bank_slip": "Boleto Gerado",
+    "bank_slip_generated": "Boleto Gerado",
     "refunded": "Reembolso",
     "chargeback": "Chargeback",
     "declined": "Cartão Recusado",
@@ -49,6 +53,7 @@ STATUS_PORTUGUESE = {
     "converted": "Compra Concluída",
     "order.approved": "Compra Aprovada",
     "order.waiting_payment": "Pix Gerado",
+    "order.bank_slip_generated": "Boleto Gerado",
     "order.refunded": "Reembolso",
     "order.chargeback": "Chargeback",
     "order.card_declined": "Cartão Recusado",
@@ -56,6 +61,7 @@ STATUS_PORTUGUESE = {
     "checkout.abandoned": "Abandono de Checkout",
     "Compra Aprovada": "Compra Aprovada",
     "Pix Gerado": "Pix Gerado",
+    "Boleto Gerado": "Boleto Gerado",
     "Reembolso": "Reembolso",
     "Chargeback": "Chargeback",
     "Cartão Recusado": "Cartão Recusado",
@@ -130,6 +136,8 @@ def build_order_webhook_payload(order: Order, event: str, db: Session) -> Dict[s
             "amount_usd": order.amount_usd,
             "gateway_name": order.gateway_name,
             "external_transaction_id": order.external_transaction_id,
+            "bank_slip_url": getattr(order, "bank_slip_url", None),
+            "bank_slip_bar_code": getattr(order, "bank_slip_bar_code", None),
             "crypto_currency": order.crypto_currency,
             "crypto_amount": order.crypto_amount,
             "crypto_wallet_address": order.crypto_wallet_address,
@@ -229,23 +237,31 @@ def dispatch_order_webhooks(order: Order, event: str, db: Session) -> List[Webho
     payload_json = json.dumps(payload_dict, ensure_ascii=False)
     created_logs = []
 
+    # Filtra apenas os webhooks inscritos para este evento
+    eligible_webhooks = []
+    status_pt = STATUS_PORTUGUESE.get(order.status, EVENT_LABELS.get(event, order.status))
     for wh in webhooks:
         try:
             subscribed_events = json.loads(wh.events) if wh.events else []
         except Exception:
             subscribed_events = []
 
-        status_pt = STATUS_PORTUGUESE.get(order.status, EVENT_LABELS.get(event, order.status))
-        is_subscribed = (
-            "*" in subscribed_events
-            or event in subscribed_events
-            or status_pt in subscribed_events
-        )
-        if not is_subscribed:
-            continue
+        if "*" in subscribed_events or event in subscribed_events or status_pt in subscribed_events:
+            eligible_webhooks.append(wh)
 
-        status_code, body, success, err = send_http_webhook(wh.url, payload_dict, wh.secret_key)
+    if not eligible_webhooks:
+        return []
 
+    def _dispatch_task(wh):
+        status_code, body, success, err = send_http_webhook(wh.url, payload_dict, wh.secret_key, timeout_seconds=4.0)
+        return wh, status_code, body, success, err
+
+    # Executa múltiplos webhooks de forma concorrente em paralelo para não reter a resposta do checkout
+    max_workers = min(len(eligible_webhooks), 6)
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        results = list(executor.map(_dispatch_task, eligible_webhooks))
+
+    for wh, status_code, body, success, err in results:
         log_entry = WebhookDispatchLog(
             product_id=order.product_id,
             webhook_id=wh.id,

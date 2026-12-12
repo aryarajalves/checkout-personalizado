@@ -1,24 +1,14 @@
 import React, { useState } from 'react';
-import { MessageCircle, CheckCircle, RefreshCw, ExternalLink, Search, Tag, Clock, Trash2 } from 'lucide-react';
+import { MessageCircle, CheckCircle, CheckCircle2, RotateCcw, RefreshCw, ExternalLink, Search, Tag, Clock, Trash2, X } from 'lucide-react';
 import { updateAbandonedCartApi, resendAbandonedWebhookApi } from './recoveryApi';
 import RecoveryPagination from './RecoveryPagination';
 import ConfirmDeleteCartModal from './ConfirmDeleteCartModal';
 import ConfirmResendWebhookModal from './ConfirmResendWebhookModal';
 
 export default function AbandonedCartsTab({
-  carts = [],
-  totalCarts = 0,
-  currentPage = 1,
-  pageSize = 20,
-  onPageChange,
-  loading = false,
-  onReload,
-  searchQuery,
-  onSearchChange,
-  statusFilter,
-  onStatusFilterChange,
-  onDeleteCart,
-  onBulkDeleteCarts,
+  carts = [], totalCarts = 0, currentPage = 1, pageSize = 20, onPageChange,
+  loading = false, onReload, searchQuery, onSearchChange, statusFilter,
+  onStatusFilterChange, onDeleteCart, onBulkDeleteCarts,
 }) {
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
@@ -26,7 +16,6 @@ export default function AbandonedCartsTab({
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [cartToDelete, setCartToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
   const [resendModalOpen, setResendModalOpen] = useState(false);
   const [cartToResend, setCartToResend] = useState(null);
   const [isResending, setIsResending] = useState(false);
@@ -121,11 +110,22 @@ export default function AbandonedCartsTab({
   };
 
   const handleStatusChange = async (cart, newStatus) => {
+    const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
     try {
       setActionLoadingId(cart.id);
       await updateAbandonedCartApi(cart.id, { status: newStatus });
-      setFeedbackMsg('Status do carrinho atualizado com sucesso.');
-      if (onReload) onReload();
+      const msg = newStatus === 'recovered'
+        ? 'Carrinho marcado como Recuperado com sucesso.'
+        : 'Carrinho retornado para o status Abandonado.';
+      setFeedbackMsg(msg);
+      if (onReload) {
+        await onReload();
+        if (typeof window !== 'undefined') {
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: currentScrollY, behavior: 'instant' });
+          });
+        }
+      }
     } catch (err) {
       setFeedbackMsg(`Erro ao alterar status: ${err.message}`);
     } finally {
@@ -187,9 +187,23 @@ export default function AbandonedCartsTab({
       </div>
 
       {feedbackMsg && (
-        <div className="recovery-alert-banner">
-          <span>{feedbackMsg}</span>
-          <button onClick={() => setFeedbackMsg(null)} className="alert-close-btn">×</button>
+        <div
+          className={`recovery-alert-banner ${feedbackMsg.toLowerCase().includes('erro') ? 'error' : ''}`}
+          data-testid="recovery-feedback-banner"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={16} />
+            <span>{feedbackMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedbackMsg(null)}
+            className="recovery-alert-close-btn"
+            title="Fechar aviso"
+            data-testid="btn-close-alert"
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
 
@@ -244,7 +258,7 @@ export default function AbandonedCartsTab({
 
       {/* Tabela de Carrinhos */}
       <div className="recovery-table-card">
-        {loading ? (
+        {loading && carts.length === 0 ? (
           <div className="recovery-loading-state">
             <RefreshCw size={24} className="spin-icon" />
             <p>Carregando carrinhos abandonados...</p>
@@ -254,7 +268,7 @@ export default function AbandonedCartsTab({
             <p>Nenhum carrinho abandonado encontrado para os filtros selecionados.</p>
           </div>
         ) : (
-          <div className="recovery-table-responsive">
+          <div className="recovery-table-responsive" style={{ opacity: loading ? 0.75 : 1, transition: 'opacity 0.2s' }}>
             <table className="recovery-table" data-testid="abandoned-carts-table">
               <thead>
                 <tr>
@@ -273,7 +287,7 @@ export default function AbandonedCartsTab({
                   <th>Valor Estimado</th>
                   <th>Data & Hora</th>
                   <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Ações de Recuperação</th>
+                  <th className="col-actions" style={{ textAlign: 'right' }}>Ações de Recuperação</th>
                 </tr>
               </thead>
               <tbody>
@@ -348,7 +362,7 @@ export default function AbandonedCartsTab({
                       </td>
 
                       {/* Ações */}
-                      <td style={{ textAlign: 'right' }}>
+                      <td className="col-actions" style={{ textAlign: 'right' }}>
                         <div className="action-buttons-group">
                           {/* Botão WhatsApp */}
                           <button
@@ -374,6 +388,25 @@ export default function AbandonedCartsTab({
                             >
                               <CheckCircle size={13} />
                               <span>Recuperado</span>
+                            </button>
+                          )}
+
+                          {cart.status === 'recovered' && (
+                            <button
+                              type="button"
+                              className="action-btn-secondary"
+                              title="Desmarcar: Carrinho não foi recuperado (Retornar para Abandonado)"
+                              onClick={() => handleStatusChange(cart, 'abandoned')}
+                              disabled={actionLoadingId === cart.id}
+                              data-testid={`btn-unmark-recovered-${cart.id}`}
+                              style={{
+                                backgroundColor: '#fff7ed',
+                                color: '#c2410c',
+                                borderColor: '#fed7aa',
+                              }}
+                            >
+                              <RotateCcw size={13} />
+                              <span>Não Recuperado</span>
                             </button>
                           )}
 

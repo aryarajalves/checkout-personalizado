@@ -145,17 +145,30 @@ export function EditUserRoleModal({
   isOpen,
   onClose,
   editingUser,
+  editName,
+  setEditName,
+  editEmail,
+  setEditEmail,
   selectedRole,
   setSelectedRole,
   onSave,
 }) {
+  React.useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !editingUser) return null;
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
-      <div className="modal-content">
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Alterar Perfil de Acesso</h3>
+          <h3>Editar Usuário</h3>
           <button
             type="button"
             className="close-modal-btn"
@@ -166,10 +179,34 @@ export function EditUserRoleModal({
           </button>
         </div>
 
-        <form onSubmit={onSave} className="modal-form">
-          <div className="user-details-summary">
-            <p><strong>Nome:</strong> {editingUser.name}</p>
-            <p><strong>E-mail:</strong> {editingUser.email}</p>
+        <form onSubmit={onSave} className="modal-form" autoComplete="off">
+          <div className="form-group">
+            <label htmlFor="edit-user-name">Nome *</label>
+            <input
+              id="edit-user-name"
+              name="edit_user_full_name"
+              type="text"
+              autoComplete="off"
+              required
+              minLength={2}
+              value={editName ?? editingUser.name ?? ''}
+              onChange={(e) => setEditName && setEditName(e.target.value)}
+              data-testid="edit-user-name-input"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="edit-user-email">E-mail *</label>
+            <input
+              id="edit-user-email"
+              name="edit_user_email_addr"
+              type="email"
+              autoComplete="off"
+              required
+              value={editEmail ?? editingUser.email ?? ''}
+              onChange={(e) => setEditEmail && setEditEmail(e.target.value)}
+              data-testid="edit-user-email-input"
+            />
           </div>
 
           <div className="form-group">

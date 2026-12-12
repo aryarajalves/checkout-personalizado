@@ -79,6 +79,7 @@ describe('ProductWebhooksModal Component', () => {
     expect(screen.getByPlaceholderText(/seu-servidor.com/i)).toBeInTheDocument();
     expect(screen.getByText('Compra Aprovada')).toBeInTheDocument();
     expect(screen.getByText('Pix Gerado')).toBeInTheDocument();
+    expect(screen.getByText('Boleto Gerado')).toBeInTheDocument();
     expect(screen.getByText('Reembolso')).toBeInTheDocument();
     expect(screen.getByText('Chargeback')).toBeInTheDocument();
     expect(screen.getByText('Cartão Recusado')).toBeInTheDocument();
@@ -193,6 +194,34 @@ describe('ProductWebhooksModal Component', () => {
       expect(productApi.retryWebhookDispatchApi).toHaveBeenCalledWith(1, 101);
       expect(screen.queryByTestId('webhook-retry-modal-content')).not.toBeInTheDocument();
     });
+  });
+
+  it('allows selecting Boleto Gerado event toggle in webhook creation form', async () => {
+    productApi.createProductWebhookApi.mockResolvedValue({
+      id: 20,
+      product_id: 1,
+      name: 'Webhook com Boleto',
+      url: 'https://webhook.site/teste-boleto',
+      events: ['order.bank_slip_generated'],
+      is_active: true,
+      created_at: '2026-11-03T00:00:00Z',
+    });
+
+    render(<ProductWebhooksModal product={mockProduct} isOpen={true} onClose={vi.fn()} />);
+
+    const newBtn = screen.getByRole('button', { name: /Novo Webhook/i });
+    fireEvent.click(newBtn);
+
+    const boletoToggle = screen.getByTestId('toggle-event-order.bank_slip_generated');
+    expect(boletoToggle).toBeInTheDocument();
+    expect(within(boletoToggle).getByText('Boleto Gerado')).toBeInTheDocument();
+
+    fireEvent.click(boletoToggle);
+
+    // O select de teste também deve conter Boleto Gerado
+    const selectTest = screen.getByTestId('select-test-event');
+    expect(selectTest).toBeInTheDocument();
+    expect(within(selectTest).getByText('Testar: Boleto Gerado')).toBeInTheDocument();
   });
 });
 

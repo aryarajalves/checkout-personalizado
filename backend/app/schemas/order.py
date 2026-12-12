@@ -65,6 +65,10 @@ class CheckoutProcessRequest(BaseModel):
     # Boleto Parcelado / Carnê Asaas (#6)
     asaas_installments: Optional[int] = Field(None, ge=1, le=24, description="Quantidade de parcelas no carnê Asaas")
 
+    # Carteiras Digitais Mobile (Apple Pay & Google Pay) (#19)
+    wallet_type: Optional[str] = Field(None, description="'apple_pay' ou 'google_pay'")
+    wallet_token: Optional[str] = Field(None, description="Token da carteira digital")
+
     # Endereço de Cobrança & Antifraude (ViaCEP) (#21)
     billing_zip_code: Optional[str] = None
     billing_street: Optional[str] = None
@@ -97,6 +101,7 @@ class OrderPaymentResponse(BaseModel):
     qr_code_text: Optional[str] = None
     card_last_four: Optional[str] = None
     card_brand: Optional[str] = None
+    wallet_type: Optional[str] = None
     paid_at: Optional[datetime] = None
 
 
@@ -124,6 +129,8 @@ class CheckoutProcessResponse(BaseModel):
     order_code: str
     status: str
     payment_method: str
+    wallet_type: Optional[str] = None
+    wallet_type: Optional[str] = None
     hybrid_type: Optional[str] = None
     amount_brl: float
     amount_usd: Optional[float] = None

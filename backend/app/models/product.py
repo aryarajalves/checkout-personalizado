@@ -42,7 +42,7 @@ class Product(Base):
     max_installments = Column(Integer, default=12, nullable=False) # Limite máximo de parcelas permitidas (1x a 12x)
     free_installments_count = Column(Integer, default=1, nullable=False) # Quantidade de parcelas sem juros para o comprador (1x a 12x)
     interest_rate_percent = Column(Float, default=2.99, nullable=False) # Taxa de juros ao mês para parcelamento (%)
-    interest_payer = Column(String(20), default="buyer", nullable=False) # 'buyer' (repassado ao comprador) ou 'producer' (absorvido)
+    interest_payer = Column(String(20), default="producer", nullable=False) # 'producer' (absorvido pelo produtor - padrão) ou 'buyer' (repassado ao comprador)
 
     # Exit-Intent Popup (Desconto Relâmpago de Última Chance)
     enable_exit_intent = Column(Boolean, default=False, nullable=False)
@@ -67,12 +67,26 @@ class Product(Base):
 
     # Endereço de Cobrança & Antifraude (ViaCEP) (#21)
     require_billing_address = Column(Boolean, default=False, nullable=False) # Exige endereço completo no cartão/boleto para antifraude
+    require_shipping_address = Column(Boolean, default=False, nullable=False) # Exige endereço completo para entrega de produto físico (todas as formas de pagamento)
 
     # Boleto Parcelado & Pix Parcelado via Asaas (Carnê Digital + Entrada Pix) (#6)
     enable_asaas_installments = Column(Boolean, default=False, nullable=False) # Ativa opção de carnê parcelado no checkout
     asaas_max_installments = Column(Integer, default=12, nullable=False) # Limite de parcelas no carnê (até 24x)
+    asaas_free_installments_count = Column(Integer, default=1, nullable=False) # Parcelas sem juros no carnê (1x a 24x)
     asaas_interest_percent = Column(Float, default=0.0, nullable=False) # Juros/acréscimo mensal no carnê (%)
+    asaas_interest_payer = Column(String(20), default="producer", nullable=False) # 'producer' ou 'buyer'
     asaas_require_entry_pix = Column(Boolean, default=True, nullable=False) # Exige 1ª parcela paga via Pix imediato para liberar acesso
+
+    # Sons de Vendas Personalizados AuraPay (#14)
+    sales_sound = Column(String(50), default="default", nullable=False) # 'default', 'chaching', 'coins', 'bell', 'level_up', 'fanfare', 'custom'
+    sales_sound_url = Column(String(500), nullable=True) # URL de arquivo de áudio customizado (MP3)
+
+    # Carteiras Digitais Mobile (Apple Pay & Google Pay) (#19)
+    enable_digital_wallets = Column(Boolean, default=True, nullable=False)
+
+    # Emissão Fiscal Automatizada eNotas & Garantia
+    warranty_days = Column(Integer, default=7, nullable=False)
+    enable_invoice_emission = Column(Boolean, default=True, nullable=False)
 
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)

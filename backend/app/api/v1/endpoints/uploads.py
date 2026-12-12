@@ -1,9 +1,11 @@
 import os
 import uuid
 import shutil
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from fastapi.responses import FileResponse
 from app.core.logger import logger
+from app.models.user import User
+from app.api.v1.endpoints.users import get_current_user
 
 router = APIRouter()
 
@@ -21,8 +23,11 @@ ALLOWED_EXTENSIONS = {
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB
 
 @router.post("")
-async def upload_image(file: UploadFile = File(...)):
-    """Faz upload de imagem, áudio ou vídeo com validação de extensão e tamanho, salvando localmente em static/uploads."""
+async def upload_image(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    """Faz upload de imagem, áudio ou vídeo com autenticação, validação de extensão, sanitização de SVG e limite de tamanho."""
     try:
         filename = file.filename or "file.bin"
         ext = os.path.splitext(filename)[1].lower()
@@ -31,6 +36,18 @@ async def upload_image(file: UploadFile = File(...)):
                 status_code=400,
                 detail=f"Extensão de arquivo inválida ({ext}). Formatos suportados: Imagens (PNG, JPG, WEBP, GIF, SVG), Áudio (MP3, WAV, OGG, M4A, AAC) e Vídeo (MP4, WEBM, MOV)."
             )
+
+        # Sanitização de segurança para arquivos SVG (Stored XSS)
+        if ext == ".svg":
+            file.file.seek(0)
+            header_sample = file.file.read(131072).decode("utf-8", errors="ignore").lower()
+            file.file.seek(0)
+            dangerous_tokens = ["<script", "javascript:", "onload=", "onerror=", "<iframe", "<object", "<embed"]
+            if any(token in header_sample for token in dangerous_tokens):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Arquivo SVG rejeitado por segurança: contém scripts ou elementos executáveis não permitidos."
+                )
 
         unique_filename = f"{uuid.uuid4().hex[:12]}_{filename.replace(' ', '_')}"
         dest_path = os.path.join(UPLOAD_DIR, unique_filename)
@@ -61,10 +78,11 @@ async def upload_image(file: UploadFile = File(...)):
 
 @router.get("/{filename}")
 async def get_uploaded_image(filename: str):
-    """Serve um arquivo (imagem, áudio ou vídeo) enviado pelo upload."""
+    """Serve um arquivo (imagem, áudio ou vídeo) enviado pelo upload com proteção contra path traversal."""
     safe_filename = os.path.basename(filename)
     file_path = os.path.join(UPLOAD_DIR, safe_filename)
-    if not os.path.exists(file_path):
+    resolved_path = os.path.abspath(file_path)
+    if not resolved_path.startswith(os.path.abspath(UPLOAD_DIR)) or not os.path.exists(resolved_path):
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
     
     # Determina content-type

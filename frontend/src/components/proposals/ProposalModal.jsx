@@ -18,6 +18,8 @@ export default function ProposalModal({ isOpen, onClose, onSave, products, propo
     max_installments: 12,
     expires_hours: 24,
     closer_name: '',
+    consultant_whatsapp: '',
+    fallback_offer_url: '',
     notes: '',
   });
 
@@ -41,6 +43,8 @@ export default function ProposalModal({ isOpen, onClose, onSave, products, propo
         max_installments: proposalToEdit.max_installments || 12,
         expires_hours: 24,
         closer_name: proposalToEdit.closer_name || '',
+        consultant_whatsapp: proposalToEdit.consultant_whatsapp || '',
+        fallback_offer_url: proposalToEdit.fallback_offer_url || '',
         notes: proposalToEdit.notes || '',
       });
     } else {
@@ -59,6 +63,8 @@ export default function ProposalModal({ isOpen, onClose, onSave, products, propo
         max_installments: 12,
         expires_hours: 24,
         closer_name: '',
+        consultant_whatsapp: '',
+        fallback_offer_url: '',
         notes: '',
       });
     }
@@ -119,6 +125,8 @@ export default function ProposalModal({ isOpen, onClose, onSave, products, propo
         custom_card_amount_brl: formData.custom_card_amount_brl ? parseFloat(formData.custom_card_amount_brl) : null,
         max_installments: parseInt(formData.max_installments, 10),
         expires_hours: parseInt(formData.expires_hours, 10),
+        consultant_whatsapp: formData.consultant_whatsapp?.trim() || null,
+        fallback_offer_url: formData.fallback_offer_url?.trim() || null,
       }, proposalToEdit ? proposalToEdit.id : null);
       onClose();
     } catch (err) {
@@ -390,6 +398,43 @@ export default function ProposalModal({ isOpen, onClose, onSave, products, propo
               </div>
             </div>
           )}
+
+          {/* Configurações quando o link expirar */}
+          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
+              Configurações para Link Expirado (Opcional)
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+                  WhatsApp do Consultor
+                </label>
+                <input
+                  type="text"
+                  name="consultant_whatsapp"
+                  placeholder="Ex: 5511999999999"
+                  value={formData.consultant_whatsapp}
+                  onChange={handleChange}
+                  data-testid="input-proposal-consultant-whatsapp"
+                  style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+                  Link da Oferta Normal
+                </label>
+                <input
+                  type="text"
+                  name="fallback_offer_url"
+                  placeholder="Ex: /pay/meu-produto ou https://..."
+                  value={formData.fallback_offer_url}
+                  onChange={handleChange}
+                  data-testid="input-proposal-fallback-url"
+                  style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
+                />
+              </div>
+            </div>
+          </div>
 
           <div>
             <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>

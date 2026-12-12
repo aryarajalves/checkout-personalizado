@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Package, X, Check } from 'lucide-react';
-import ProductPixelFields from './ProductPixelFields';
-import ProductInstallmentFields from './ProductInstallmentFields';
-import ProductRequirementFields from './ProductRequirementFields';
-import ProductAsaasInstallmentFields from './ProductAsaasInstallmentFields';
+import { Package, X, Check, DollarSign, CreditCard, Sliders } from 'lucide-react';
+import {
+  ProductGeneralTab,
+  ProductPricingTab,
+  ProductInstallmentsTab,
+  ProductCheckoutPixelsTab,
+} from './tabs';
+import './tabs/ProductModalTabs.css';
 
 export default function ProductModal({
   isOpen,
@@ -12,6 +15,7 @@ export default function ProductModal({
   onSave,
   onCancel,
 }) {
+  const [activeTab, setActiveTab] = useState('general');
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
@@ -22,6 +26,8 @@ export default function ProductModal({
     is_active: true,
     require_cpf: false,
     require_billing_address: false,
+    require_shipping_address: false,
+    enable_digital_wallets: true,
     meta_pixel_id: '',
     google_ads_id: '',
     google_ads_conversion_label: '',
@@ -33,11 +39,12 @@ export default function ProductModal({
     max_installments: 12,
     free_installments_count: 1,
     interest_rate_percent: 2.99,
-    interest_payer: 'buyer',
+    interest_payer: 'producer',
     enable_asaas_installments: false,
     asaas_max_installments: 12,
     asaas_interest_percent: 0,
     asaas_require_entry_pix: true,
+    warranty_days: 7,
   });
 
   const [errors, setErrors] = useState({});
@@ -54,6 +61,8 @@ export default function ProductModal({
         is_active: product.is_active !== undefined ? product.is_active : true,
         require_cpf: product.require_cpf !== undefined ? product.require_cpf : false,
         require_billing_address: product.require_billing_address !== undefined ? product.require_billing_address : false,
+        require_shipping_address: product.require_shipping_address !== undefined ? product.require_shipping_address : false,
+        enable_digital_wallets: product.enable_digital_wallets !== undefined ? product.enable_digital_wallets : true,
         meta_pixel_id: product.meta_pixel_id || '',
         google_ads_id: product.google_ads_id || '',
         google_ads_conversion_label: product.google_ads_conversion_label || '',
@@ -65,11 +74,14 @@ export default function ProductModal({
         max_installments: product.max_installments !== undefined ? product.max_installments : 12,
         free_installments_count: product.free_installments_count !== undefined ? product.free_installments_count : 1,
         interest_rate_percent: product.interest_rate_percent !== undefined ? product.interest_rate_percent : 2.99,
-        interest_payer: product.interest_payer || 'buyer',
+        interest_payer: product.interest_payer || 'producer',
         enable_asaas_installments: product.enable_asaas_installments !== undefined ? product.enable_asaas_installments : false,
         asaas_max_installments: product.asaas_max_installments !== undefined ? product.asaas_max_installments : 12,
+        asaas_free_installments_count: product.asaas_free_installments_count !== undefined ? product.asaas_free_installments_count : 1,
         asaas_interest_percent: product.asaas_interest_percent !== undefined ? product.asaas_interest_percent : 0,
+        asaas_interest_payer: product.asaas_interest_payer || 'producer',
         asaas_require_entry_pix: product.asaas_require_entry_pix !== undefined ? product.asaas_require_entry_pix : true,
+        warranty_days: product.warranty_days !== undefined && product.warranty_days !== null ? product.warranty_days : 7,
       });
     } else {
       setFormData({
@@ -81,6 +93,9 @@ export default function ProductModal({
         payment_methods: 'all',
         is_active: true,
         require_cpf: false,
+        require_billing_address: false,
+        require_shipping_address: false,
+        enable_digital_wallets: true,
         meta_pixel_id: '',
         google_ads_id: '',
         google_ads_conversion_label: '',
@@ -92,13 +107,17 @@ export default function ProductModal({
         max_installments: 12,
         free_installments_count: 1,
         interest_rate_percent: 2.99,
-        interest_payer: 'buyer',
+        interest_payer: 'producer',
         enable_asaas_installments: false,
         asaas_max_installments: 12,
+        asaas_free_installments_count: 1,
         asaas_interest_percent: 0,
+        asaas_interest_payer: 'producer',
         asaas_require_entry_pix: true,
+        warranty_days: 7,
       });
     }
+    setActiveTab('general');
     setErrors({});
   }, [product, isOpen]);
 
@@ -160,7 +179,19 @@ export default function ProductModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate()) {
+      if (!formData.name.trim() || !formData.slug.trim()) {
+        setActiveTab('general');
+      } else if (
+        formData.price_brl === '' ||
+        Number(formData.price_brl) < 0 ||
+        (formData.pix_discount_percent !== '' && (Number(formData.pix_discount_percent) < 0 || Number(formData.pix_discount_percent) > 100)) ||
+        (formData.crypto_discount_percent !== '' && (Number(formData.crypto_discount_percent) < 0 || Number(formData.crypto_discount_percent) > 100))
+      ) {
+        setActiveTab('pricing');
+      }
+      return;
+    }
 
     const payload = {
       name: formData.name.trim(),
@@ -171,6 +202,9 @@ export default function ProductModal({
       payment_methods: formData.payment_methods,
       is_active: formData.is_active,
       require_cpf: formData.require_cpf,
+      require_billing_address: formData.require_billing_address,
+      require_shipping_address: formData.require_shipping_address,
+      enable_digital_wallets: formData.enable_digital_wallets,
       meta_pixel_id: formData.meta_pixel_id ? formData.meta_pixel_id.trim() : null,
       google_ads_id: formData.google_ads_id ? formData.google_ads_id.trim() : null,
       google_ads_conversion_label: formData.google_ads_conversion_label ? formData.google_ads_conversion_label.trim() : null,
@@ -182,11 +216,21 @@ export default function ProductModal({
       max_installments: parseInt(formData.max_installments || 12, 10),
       free_installments_count: parseInt(formData.free_installments_count || 1, 10),
       interest_rate_percent: formData.interest_rate_percent !== '' ? parseFloat(formData.interest_rate_percent) : 2.99,
-      interest_payer: formData.interest_payer || 'buyer',
+      interest_payer: formData.interest_payer || 'producer',
+      enable_asaas_installments: formData.enable_asaas_installments,
+      asaas_max_installments: parseInt(formData.asaas_max_installments || 12, 10),
+      asaas_free_installments_count: parseInt(formData.asaas_free_installments_count || 1, 10),
+      asaas_interest_percent: formData.asaas_interest_percent !== '' ? parseFloat(formData.asaas_interest_percent) : 0,
+      asaas_interest_payer: formData.asaas_interest_payer || 'producer',
+      asaas_require_entry_pix: formData.asaas_require_entry_pix,
+      warranty_days: parseInt(formData.warranty_days !== undefined && formData.warranty_days !== '' ? formData.warranty_days : 7, 10),
     };
 
     onSave(payload);
   };
+
+  const hasGeneralErrors = Boolean(errors.name || errors.slug);
+  const hasPricingErrors = Boolean(errors.price_brl || errors.pix_discount_percent || errors.crypto_discount_percent);
 
   return (
     <div
@@ -235,224 +279,88 @@ export default function ProductModal({
           </button>
         </div>
 
-        {/* Formulário */}
+        {/* Barra de Navegação por Abas */}
+        <div className="product-modal-tabs-nav" data-testid="product-modal-tabs-nav">
+          <button
+            type="button"
+            className={`product-modal-tab-btn ${activeTab === 'general' ? 'active' : ''}`}
+            onClick={() => setActiveTab('general')}
+            data-testid="tab-product-general"
+          >
+            <Package size={15} />
+            <span>Geral</span>
+            {hasGeneralErrors && <span className="tab-error-dot" title="Erros nesta aba" />}
+          </button>
+
+          <button
+            type="button"
+            className={`product-modal-tab-btn ${activeTab === 'pricing' ? 'active' : ''}`}
+            onClick={() => setActiveTab('pricing')}
+            data-testid="tab-product-pricing"
+          >
+            <DollarSign size={15} />
+            <span>Preço & Pagamento</span>
+            {hasPricingErrors && <span className="tab-error-dot" title="Erros nesta aba" />}
+          </button>
+
+          <button
+            type="button"
+            className={`product-modal-tab-btn ${activeTab === 'installments' ? 'active' : ''}`}
+            onClick={() => setActiveTab('installments')}
+            data-testid="tab-product-installments"
+          >
+            <CreditCard size={15} />
+            <span>Parcelamento</span>
+          </button>
+
+          <button
+            type="button"
+            className={`product-modal-tab-btn ${activeTab === 'checkout_pixels' ? 'active' : ''}`}
+            onClick={() => setActiveTab('checkout_pixels')}
+            data-testid="tab-product-checkout-pixels"
+          >
+            <Sliders size={15} />
+            <span>Checkout & Pixels</span>
+          </button>
+        </div>
+
+        {/* Formulário com Conteúdo da Aba Ativa */}
         <form onSubmit={handleSubmit} noValidate>
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Nome do Produto *</label>
-            <input
-              type="text"
-              className="form-control-modern"
-              placeholder="Ex: Formação Cripto Pro"
-              value={formData.name}
-              onChange={(e) => handleNameChange(e.target.value)}
-              data-testid="input-product-name"
+          {activeTab === 'general' && (
+            <ProductGeneralTab
+              formData={formData}
+              setFormData={setFormData}
+              errors={errors}
+              handleNameChange={handleNameChange}
+              handleSlugChange={handleSlugChange}
             />
-            {errors.name && <span style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>{errors.name}</span>}
-          </div>
+          )}
 
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Slug da URL de Pagamento *</label>
-            <div className="slug-input-container">
-              <span className="slug-prefix">/pay/</span>
-              <input
-                type="text"
-                className="slug-text-input"
-                placeholder="formacao-cripto-pro"
-                value={formData.slug}
-                onChange={(e) => handleSlugChange(e.target.value)}
-                data-testid="input-product-slug"
-              />
-            </div>
-            {errors.slug && <span style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>{errors.slug}</span>}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
-            <div className="form-group">
-              <label>Preço em Reais (BRL) *</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className="form-control-modern"
-                placeholder="97.00"
-                value={formData.price_brl}
-                onChange={(e) => setFormData((p) => ({ ...p, price_brl: e.target.value }))}
-                data-testid="input-product-price-brl"
-              />
-              {errors.price_brl && <span style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>{errors.price_brl}</span>}
-            </div>
-
-            <div className="form-group">
-              <label>Preço em Dólar / USDC</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className="form-control-modern"
-                placeholder="20.00 (opcional)"
-                value={formData.price_usd}
-                onChange={(e) => setFormData((p) => ({ ...p, price_usd: e.target.value }))}
-                data-testid="input-product-price-usd"
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
-            <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label>Desconto Pix (%)</label>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0284c7' }}>
-                  {formData.pix_discount_percent !== '' ? `${formData.pix_discount_percent}%` : '0%'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={formData.pix_discount_percent || 0}
-                  onChange={(e) => handleDiscountChange('pix_discount_percent', e.target.value)}
-                  data-testid="slider-product-pix-discount"
-                  style={{ flex: 1, accentColor: '#0284c7', cursor: 'pointer' }}
-                />
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  max="100"
-                  className="form-control-modern"
-                  placeholder="0"
-                  value={formData.pix_discount_percent}
-                  onChange={(e) => handleDiscountChange('pix_discount_percent', e.target.value)}
-                  data-testid="input-product-pix-discount"
-                  style={{ width: '75px', textAlign: 'center' }}
-                />
-              </div>
-              <span style={{ color: '#64748b', fontSize: '11.5px', marginTop: '3px', display: 'block' }}>
-                Desconto à vista no Pix (0 a 100%).
-              </span>
-              {errors.pix_discount_percent && <span style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>{errors.pix_discount_percent}</span>}
-            </div>
-
-            <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label>Desconto Cripto (%)</label>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#10b981' }}>
-                  {formData.crypto_discount_percent !== '' ? `${formData.crypto_discount_percent}%` : '0%'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={formData.crypto_discount_percent || 0}
-                  onChange={(e) => handleDiscountChange('crypto_discount_percent', e.target.value)}
-                  data-testid="slider-product-crypto-discount"
-                  style={{ flex: 1, accentColor: '#10b981', cursor: 'pointer' }}
-                />
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  max="100"
-                  className="form-control-modern"
-                  placeholder="0"
-                  value={formData.crypto_discount_percent}
-                  onChange={(e) => handleDiscountChange('crypto_discount_percent', e.target.value)}
-                  data-testid="input-product-crypto-discount"
-                  style={{ width: '75px', textAlign: 'center' }}
-                />
-              </div>
-              <span style={{ color: '#64748b', fontSize: '11.5px', marginTop: '3px', display: 'block' }}>
-                Desconto em Cripto (0 a 100%).
-              </span>
-              {errors.crypto_discount_percent && <span style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>{errors.crypto_discount_percent}</span>}
-            </div>
-          </div>
-
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Métodos de Pagamento Permitidos</label>
-            <select
-              className="form-control-modern"
-              value={formData.payment_methods}
-              onChange={(e) => setFormData((p) => ({ ...p, payment_methods: e.target.value }))}
-              data-testid="select-product-payment-methods"
-            >
-              <option value="all">Todos (Pix, Cartão e Criptomoedas)</option>
-              <option value="pix_card">Apenas Tradicional (Pix e Cartão)</option>
-              <option value="crypto_only">Apenas Criptomoedas (MetaMask)</option>
-            </select>
-          </div>
-
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Descrição da Oferta</label>
-            <textarea
-              className="form-control-modern"
-              rows={3}
-              placeholder="Descreva o que o comprador receberá ao pagar..."
-              value={formData.description}
-              onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-              data-testid="input-product-description"
-              style={{ resize: 'vertical' }}
+          {activeTab === 'pricing' && (
+            <ProductPricingTab
+              formData={formData}
+              setFormData={setFormData}
+              errors={errors}
+              handleDiscountChange={handleDiscountChange}
             />
-          </div>
+          )}
 
-          <ProductPixelFields formData={formData} setFormData={setFormData} />
-
-          <ProductInstallmentFields formData={formData} setFormData={setFormData} />
-
-          <ProductAsaasInstallmentFields formData={formData} setFormData={setFormData} />
-
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>URL da Página de Obrigado (Opcional)</label>
-            <input
-              type="url"
-              className="form-control-modern"
-              placeholder="https://meusite.com/obrigado (deixe vazio para usar a padrão)"
-              value={formData.thank_you_url}
-              onChange={(e) => setFormData((p) => ({ ...p, thank_you_url: e.target.value }))}
-              data-testid="input-product-thank-you-url"
+          {activeTab === 'installments' && (
+            <ProductInstallmentsTab
+              formData={formData}
+              setFormData={setFormData}
             />
-            <span style={{ color: '#64748b', fontSize: '12px', marginTop: '4px', display: 'block' }}>
-              Redireciona o comprador após o pagamento (ou após o UpSell). Se deixar vazio, usará a Página de Obrigado padrão do sistema.
-            </span>
-          </div>
+          )}
 
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>URL da Área de Membros / Entrega do Curso (Opcional)</label>
-            <input
-              type="url"
-              className="form-control-modern"
-              placeholder="https://membros.meudominio.com.br/curso"
-              value={formData.member_area_url}
-              onChange={(e) => setFormData((p) => ({ ...p, member_area_url: e.target.value }))}
-              data-testid="input-product-member-area-url"
+          {activeTab === 'checkout_pixels' && (
+            <ProductCheckoutPixelsTab
+              formData={formData}
+              setFormData={setFormData}
             />
-            <span style={{ color: '#64748b', fontSize: '12px', marginTop: '4px', display: 'block' }}>
-              Link de acesso ao conteúdo liberado para o aluno na Central do Comprador e na página de obrigado após o pagamento.
-            </span>
-          </div>
+          )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', padding: '12px 14px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
-            <input
-              type="checkbox"
-              id="product-active-toggle"
-              checked={formData.is_active}
-              onChange={(e) => setFormData((p) => ({ ...p, is_active: e.target.checked }))}
-              data-testid="toggle-product-active"
-              style={{ width: '18px', height: '18px', accentColor: '#0284c7', cursor: 'pointer' }}
-            />
-            <label htmlFor="product-active-toggle" style={{ color: '#0f172a', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer', margin: 0 }}>
-              Produto Ativo e liberado para vendas
-            </label>
-          </div>
-
-          <ProductRequirementFields formData={formData} setFormData={setFormData} />
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '16px', borderTop: '1px solid #f1f5f9' }}>
+          {/* Rodapé com exatamente 1 botão de fechar/cancelar e 1 botão de ação principal */}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '18px', marginTop: '16px', borderTop: '1px solid #f1f5f9' }}>
             <button
               type="button"
               className="secondary-action-btn"

@@ -66,7 +66,7 @@ export default function CouponFormModal({
     }
     const pct = parseFloat(formData.discount_percent);
     if (isNaN(pct) || pct <= 0 || pct > 100) {
-      errs.discount_percent = 'O desconto deve estar entre 0.1% e 100%.';
+      errs.discount_percent = 'Selecione um desconto entre 1% e 100%.';
     }
     if (!formData.never_expires && !formData.expires_at) {
       errs.expires_at = 'Informe a data e hora de expiração.';
@@ -125,20 +125,45 @@ export default function CouponFormModal({
 
           {/* Porcentagem de Desconto */}
           <div className="coupon-form-group">
-            <label htmlFor="coupon-discount">Porcentagem de Desconto (%) *</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <label htmlFor="coupon-discount" style={{ marginBottom: 0 }}>Porcentagem de Desconto (%) *</label>
+              <span
+                data-testid="coupon-discount-value"
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: '#0284c7',
+                  backgroundColor: '#e0f2fe',
+                  padding: '2px 10px',
+                  borderRadius: 9999,
+                }}
+              >
+                {Number(formData.discount_percent) || 0}%
+              </span>
+            </div>
             <input
               id="coupon-discount"
-              type="number"
-              step="0.5"
-              min="0.5"
+              type="range"
+              min="0"
               max="100"
-              value={formData.discount_percent}
-              onChange={(e) => setFormData((prev) => ({ ...prev, discount_percent: e.target.value }))}
-              placeholder="Ex: 10 para 10%"
+              step="1"
+              className="coupon-range-slider"
+              value={Math.min(100, Math.max(0, Number(formData.discount_percent) || 0))}
+              onChange={(e) => setFormData((prev) => ({ ...prev, discount_percent: Number(e.target.value) }))}
               data-testid="input-coupon-discount"
+              style={{
+                background: Number(formData.discount_percent) > 0
+                  ? `linear-gradient(to right, #0284c7 0%, #0284c7 ${Math.min(100, Number(formData.discount_percent))}%, #e2e8f0 ${Math.min(100, Number(formData.discount_percent))}%, #e2e8f0 100%)`
+                  : '#e2e8f0',
+              }}
             />
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+              <span>0%</span>
+              <span>50%</span>
+              <span>100%</span>
+            </div>
             {errors.discount_percent && (
-              <span style={{ color: '#f87171', fontSize: 12 }}>{errors.discount_percent}</span>
+              <span style={{ color: '#f87171', fontSize: 12, marginTop: 4, display: 'block' }}>{errors.discount_percent}</span>
             )}
           </div>
 

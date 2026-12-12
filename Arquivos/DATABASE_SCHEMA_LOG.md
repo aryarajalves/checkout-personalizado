@@ -461,6 +461,119 @@ Registro de migrações e atualizações estruturais do banco de dados (PostgreS
     - Índices: `ix_order_installments_order_id`, `ix_order_installments_asaas_payment_id`, `ix_order_installments_status`.
 - **Script de Migração:** `backend/scripts/add_asaas_installments.py`
 
+---
+
+### [20/10/2026] - Sistema de Conquistas (AuraPay), Placas de Faturamento e Sons de Vendas
+- **Tabelas Criadas:**
+  - `achievements`: Catálogo e registro de conquistas do sistema:
+    - `id INTEGER PRIMARY KEY`
+    - `code VARCHAR(50) NOT NULL UNIQUE` (ex: `revenue_1k`, `revenue_10k`, `revenue_100k`, `revenue_1m`, `revenue_10m`, `first_pix`, `bumps_50`, `rescued_card_sale`, `golden_day_10k`)
+    - `title VARCHAR(100) NOT NULL`
+    - `description VARCHAR(255) NOT NULL`
+    - `category VARCHAR(30) NOT NULL` ('revenue', 'special')
+    - `tier VARCHAR(30) NOT NULL` ('bronze', 'silver', 'gold', 'diamond', 'crown', 'special')
+    - `target_value FLOAT NOT NULL`
+    - `icon VARCHAR(50) NOT NULL`
+    - `unlocked BOOLEAN DEFAULT FALSE`
+    - `unlocked_at TIMESTAMP NULL`
+    - `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`
+    - Índices: `ix_achievements_code`, `ix_achievements_category`.
+  - `system_sound_settings`: Configurações de som de vendas e metas diárias:
+    - `id INTEGER PRIMARY KEY`
+    - `sales_sound_default VARCHAR(50) DEFAULT 'chaching'`
+    - `daily_sales_target FLOAT DEFAULT 5000.0`
+    - `enable_sound BOOLEAN DEFAULT TRUE`
+    - `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`
+    - `updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`
+- **Tabela Alterada:** `products`
+  - Novas Colunas:
+    - `sales_sound VARCHAR(50) DEFAULT 'default'`
+    - `sales_sound_url VARCHAR(500) NULL`
+- **Script de Migração:** `backend/scripts/add_achievements_and_sales_sound.py`
+
+---
+
+### [20/10/2026] - Carteiras Digitais Mobile: Apple Pay & Google Pay (#19)
+- **Tabelas Alteradas:**
+  - `products`:
+    - `enable_digital_wallets BOOLEAN NOT NULL DEFAULT TRUE` (habilita botões 1-toque Apple Pay / Google Pay no checkout).
+  - `orders`:
+    - `wallet_type VARCHAR(30) NULL` (tipo da carteira: 'apple_pay' ou 'google_pay').
+  - `order_payments`:
+    - `wallet_type VARCHAR(30) NULL` (tipo da carteira registrado no pagamento).
+- **Script de Migração:** `backend/scripts/add_digital_wallets.py`
+
+---
+
+### [20/10/2026] - Emissão Automática de Notas Fiscais (eNotas Gateway) com Agendamento Pós-Garantia
+- **Tabelas Criadas:**
+  - `fiscal_settings`: Configurações de emissão fiscal e credenciais eNotas (`provider`, `api_key`, `company_id`, `enable_auto_emission`, `default_warranty_days`, `municipal_service_code`, `cnae_code`, `service_description`, `deduct_refunds`, `environment`).
+  - `order_invoices`: Histórico e rastreamento de NFS-e por pedido com agendamento pós-garantia (`order_id`, `provider`, `external_invoice_id`, `status`, `invoice_number`, `verification_code`, `amount_brl`, `scheduled_for`, `issued_at`, `canceled_at`, `pdf_url`, `xml_url`, `error_message`, `buyer_name`, `buyer_document`, `buyer_email`).
+- **Tabela Alterada:**
+  - `products`:
+    - `warranty_days INTEGER NOT NULL DEFAULT 7` (dias de garantia legal para emissão da nota).
+    - `enable_invoice_emission BOOLEAN NOT NULL DEFAULT TRUE` (toggle de emissão por produto).
+- **Script de Migração:** `backend/scripts/add_enotas_fiscal_schema.py`
+
+---
+
+### [20/10/2026] - Atualização de Default de Juros no Parcelamento (Produtor Absorve como Padrão)
+- **Tabela Alterada:**
+  - `products`:
+    - `interest_payer VARCHAR(20) NOT NULL DEFAULT 'producer'`: Alteração do valor padrão para 'producer' (produtor absorve os juros por padrão no parcelamento do produto).
+- **Script de Migração:** `backend/scripts/update_interest_payer_default.py`
+
+---
+
+### [20/10/2026] - Limpeza de Valores Padrão em Configurações Fiscais (Campos Vazios por Padrão)
+- **Tabela Alterada:**
+  - `fiscal_settings`:
+    - Remoção dos defaults pré-preenchidos em `municipal_service_code`, `cnae_code` e `service_description`.
+    - Campos mantidos vazios/NULL por padrão para que o usuário configure apenas seus dados reais.
+- **Script de Migração:** `backend/scripts/clear_fiscal_defaults.py`
+
+---
+
+### [21/10/2026] - Parcelas Sem Juros e Responsável pelos Juros no Carnê Asaas (#6)
+- **Tabela Alterada:** `products`
+  - Nova Coluna: `asaas_free_installments_count INTEGER NOT NULL DEFAULT 1` (quantidade de parcelas isentas de juros no carnê).
+  - Nova Coluna: `asaas_interest_payer VARCHAR(20) NOT NULL DEFAULT 'producer'` ('producer' para produtor absorve, 'buyer' para comprador paga acima da parcela sem juros).
+- **Script de Migração:** `backend/scripts/add_asaas_installment_rules.py`
+
+---
+
+### [21/10/2026] - Telemetria de Conexões e Alerta Webhook de Saturação de Pool PostgreSQL
+- **Tabela Criada:** `database_pool_settings`
+  - `id SERIAL PRIMARY KEY` (Padrão singleton id=1)
+  - `alert_threshold_percent INTEGER NOT NULL DEFAULT 60` (Porcentagem configurável de alerta de saturação da pool)
+  - `webhook_url VARCHAR(500) NULL` (URL de destino para disparo do alerta HTTP/JSON)
+  - `is_alert_enabled BOOLEAN NOT NULL DEFAULT TRUE` (Ativação/desativação do alerta)
+  - `cooldown_minutes INTEGER NOT NULL DEFAULT 15` (Janela de silêncio anti-spam entre alertas repetidos)
+  - `send_recovery_alert BOOLEAN NOT NULL DEFAULT TRUE` (Notificação quando a carga do pool voltar ao normal)
+  - `last_alert_sent_at TIMESTAMP WITH TIME ZONE NULL` (Registro do último envio)
+  - `last_alert_status VARCHAR(50) NOT NULL DEFAULT 'normal'` ('normal' ou 'warning')
+  - `updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+- **Script de Migração:** `backend/scripts/add_database_pool_settings.py`
+
+---
+
+### [21/10/2026] - Monitoramento de Recursos de Hardware (Memória RAM e CPU) e Alertas
+- **Tabela Alterada:** `database_pool_settings`
+  - `ram_alert_threshold_percent INTEGER NOT NULL DEFAULT 80`: Limiar configurável de alerta de memória RAM da VPS.
+  - `cpu_alert_threshold_percent INTEGER NOT NULL DEFAULT 85`: Limiar configurável de alerta de uso de CPU da VPS.
+  - `is_resource_alert_enabled BOOLEAN NOT NULL DEFAULT TRUE`: Ativação de alertas de saturação de RAM/CPU.
+  - `last_ram_alert_sent_at TIMESTAMP WITH TIME ZONE NULL`: Horário do último alerta de RAM.
+  - `last_cpu_alert_sent_at TIMESTAMP WITH TIME ZONE NULL`: Horário do último alerta de CPU.
+  - `last_ram_status VARCHAR(50) NOT NULL DEFAULT 'normal'`: Status recente de RAM ('normal', 'warning').
+  - `last_cpu_status VARCHAR(50) NOT NULL DEFAULT 'normal'`: Status recente de CPU ('normal', 'warning').
+- **Script de Migração:** `backend/scripts/add_system_resource_alert_columns.py`
+
+---
+
+### [03/11/2026] - Endereço de Entrega para Produtos Físicos (Todas as Formas de Pagamento)
+- **Tabela Alterada:** `products`
+  - Nova Coluna: `require_shipping_address BOOLEAN NOT NULL DEFAULT FALSE` (exige CEP e endereço completo para entrega de produtos físicos no checkout em todas as formas de pagamento: Pix, Cartão, Boleto/Carnê e Cripto).
+- **Script de Migração:** `backend/scripts/add_require_shipping_address_to_products.py`
 
 
 
@@ -488,3 +601,22 @@ Registro de migrações e atualizações estruturais do banco de dados (PostgreS
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+---
+
+### [12/12/2026] - Campos de Link Expirado em Propostas High-Ticket
+- **Tabela Alterada:** `custom_proposals`
+- **Colunas Adicionadas:**
+  - `consultant_whatsapp` (`VARCHAR(40)`, nullable): Número do WhatsApp do consultor/closer para o botão "Falar com Consultor no WhatsApp" quando o link expirar.
+  - `fallback_offer_url` (`VARCHAR(500)`, nullable): URL ou caminho da oferta normal/alternativa exibida no botão "Acessar Oferta Normal do Produto" quando a proposta expirar.
+- **Script de Migração:** `backend/scripts/2026_12_12_add_proposal_expired_fields.py` (também aplicado automaticamente no startup de `app/main.py` para PostgreSQL e SQLite).

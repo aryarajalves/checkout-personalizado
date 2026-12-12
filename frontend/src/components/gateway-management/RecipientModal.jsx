@@ -30,7 +30,7 @@ export default function RecipientModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     fetch('/api/v1/auth/users', { headers })
       .then((res) => (res.ok ? res.json() : []))

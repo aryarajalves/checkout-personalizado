@@ -5,6 +5,7 @@ import {
   UserTableTab,
   InviteTableTab,
   CreateInviteModal,
+  CreateUserModal,
   EditUserRoleModal,
   ResetPasswordModal,
   useUserManagement,
@@ -34,10 +35,18 @@ export default function UserManagement({ currentUser }) {
     editModalOpen,
     setEditModalOpen,
     editingUser,
+    editName,
+    setEditName,
+    editEmail,
+    setEditEmail,
     selectedRole,
     setSelectedRole,
     handleOpenEdit,
     handleSaveRole,
+    createUserModalOpen,
+    setCreateUserModalOpen,
+    createUserLoading,
+    handleCreateUser,
     resetModalOpen,
     setResetModalOpen,
     resetData,
@@ -89,18 +98,42 @@ export default function UserManagement({ currentUser }) {
           <p>Gerencie o acesso da equipe e acompanhe os convites gerados.</p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => {
-              setModalOpen(true);
-              setGeneratedInvite(null);
-              setError('');
-            }}
-            className="primary-btn"
-            data-testid="open-invite-modal-btn"
-          >
-            <UserPlus size={18} />
-            <span>Convidar Usuário</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setCreateUserModalOpen(true)}
+              data-testid="open-create-user-modal-btn"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 16px',
+                borderRadius: '10px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#0f172a',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <UserPlus size={18} color="#0284c7" />
+              <span>Criar Usuário</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setModalOpen(true);
+                setGeneratedInvite(null);
+                setError('');
+              }}
+              className="primary-btn"
+              data-testid="open-invite-modal-btn"
+            >
+              <UserPlus size={18} />
+              <span>Convidar Usuário</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -199,10 +232,21 @@ export default function UserManagement({ currentUser }) {
         onRedirect={() => addToast('Redirecionando para tela de cadastro...', 'info')}
       />
 
+      <CreateUserModal
+        isOpen={createUserModalOpen}
+        onClose={() => setCreateUserModalOpen(false)}
+        onCreateUser={handleCreateUser}
+        loading={createUserLoading}
+      />
+
       <EditUserRoleModal
         isOpen={editModalOpen}
         onClose={() => setEditModalOpen(false)}
         editingUser={editingUser}
+        editName={editName}
+        setEditName={setEditName}
+        editEmail={editEmail}
+        setEditEmail={setEditEmail}
         selectedRole={selectedRole}
         setSelectedRole={setSelectedRole}
         onSave={handleSaveRole}

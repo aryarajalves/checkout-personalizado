@@ -349,5 +349,32 @@ describe('SalesManagement Component', () => {
       expect(salesApi.bulkDeleteOrdersApi).toHaveBeenCalledWith([1, 2]);
     });
   });
+
+  it('switches to achievements tab when clicking Conquistas & Placas button', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation((url) => {
+      if (typeof url === 'string' && url.includes('/api/v1/achievements')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            total_gross_revenue: 10000.0,
+            next_tier_progress: { current_tier: 'silver', current_tier_title: 'Cinco Dígitos', progress_percent: 50 },
+            revenue_achievements: [],
+            special_achievements: [],
+            sound_settings: { sales_sound_default: 'chaching', daily_sales_target: 5000, enable_sound: true }
+          })
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
+    renderWithToast(<SalesManagement currentUser={{ role: 'superadmin' }} />);
+
+    const achievementsTabBtn = screen.getByTestId('tab-sales-achievements');
+    fireEvent.click(achievementsTabBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('achievements-tab-view')).toBeInTheDocument();
+    });
+  });
 });
 

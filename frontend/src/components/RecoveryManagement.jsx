@@ -9,6 +9,8 @@ import {
   fetchPendingPixApi,
   deleteAbandonedCartApi,
   bulkDeleteAbandonedCartsApi,
+  deletePixOrderApi,
+  bulkDeletePixOrdersApi,
 } from './recovery/recoveryApi';
 import { useToast } from '../context/ToastContext';
 import '../styles/recovery.css';
@@ -22,6 +24,8 @@ export default function RecoveryManagement() {
   const pageSize = 20;
 
   const [pendingPixOrders, setPendingPixOrders] = useState([]);
+  const [pixTotal, setPixTotal] = useState(0);
+  const [pixPage, setPixPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState('');
 
@@ -48,7 +52,7 @@ export default function RecoveryManagement() {
       });
       if (res.ok) {
         const data = await res.json();
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : (data?.items || []));
       }
     } catch {
       // Ignora erro silencioso no filtro
@@ -87,23 +91,35 @@ export default function RecoveryManagement() {
           setAbandonedTotal(res.total || 0);
         }
       } else {
-        const pixOrders = await fetchPendingPixApi({
+        const res = await fetchPendingPixApi({
           productId: selectedProductId || undefined,
           status: pixStatus,
           search: pixSearch,
+          limit: pageSize,
+          offset: (pixPage - 1) * pageSize,
         });
-        setPendingPixOrders(pixOrders);
+        if (Array.isArray(res)) {
+          setPendingPixOrders(res);
+          setPixTotal(res.length);
+        } else {
+          setPendingPixOrders(res?.items || []);
+          setPixTotal(res?.total || 0);
+        }
       }
     } catch (err) {
       setErrorMessage(err.message || 'Falha ao carregar dados da aba.');
     } finally {
       setLoadingData(false);
     }
-  }, [activeTab, selectedProductId, abandonedStatus, abandonedSearch, abandonedPage, pageSize, pixStatus, pixSearch]);
+  }, [activeTab, selectedProductId, abandonedStatus, abandonedSearch, abandonedPage, pageSize, pixStatus, pixSearch, pixPage]);
 
   useEffect(() => {
     setAbandonedPage(1);
   }, [selectedProductId, abandonedStatus, abandonedSearch]);
+
+  useEffect(() => {
+    setPixPage(1);
+  }, [selectedProductId, pixStatus, pixSearch]);
 
   useEffect(() => {
     loadProducts();
@@ -139,6 +155,30 @@ export default function RecoveryManagement() {
       loadTabData();
     } catch (err) {
       addToast(err.message || 'Erro ao excluir carrinhos em massa.', 'error');
+      throw err;
+    }
+  };
+
+  const handleDeletePixOrder = async (orderId) => {
+    try {
+      await deletePixOrderApi(orderId);
+      addToast('Pedido Pix excluído com sucesso!', 'success');
+      loadStats();
+      loadTabData();
+    } catch (err) {
+      addToast(err.message || 'Erro ao excluir pedido Pix.', 'error');
+      throw err;
+    }
+  };
+
+  const handleBulkDeletePixOrders = async (orderIds) => {
+    try {
+      const res = await bulkDeletePixOrdersApi(orderIds);
+      addToast(`${res.deleted_count || orderIds.length} pedido(s) Pix excluído(s) com sucesso!`, 'success');
+      loadStats();
+      loadTabData();
+    } catch (err) {
+      addToast(err.message || 'Erro ao excluir pedidos Pix em massa.', 'error');
       throw err;
     }
   };
@@ -242,12 +282,18 @@ export default function RecoveryManagement() {
       ) : (
         <PendingPixTab
           orders={pendingPixOrders}
+          totalOrders={pixTotal}
+          currentPage={pixPage}
+          pageSize={pageSize}
+          onPageChange={setPixPage}
           loading={loadingData}
           onReload={handleRefreshAll}
           searchQuery={pixSearch}
           onSearchChange={setPixSearch}
           statusFilter={pixStatus}
           onStatusFilterChange={setPixStatus}
+          onDeletePixOrder={handleDeletePixOrder}
+          onBulkDeletePixOrders={handleBulkDeletePixOrders}
         />
       )}
     </div>

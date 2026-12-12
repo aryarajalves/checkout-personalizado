@@ -2,9 +2,32 @@ import { useEffect, useRef, useState } from 'react';
 import { validateCouponApi, fetchCartByTokenApi } from './checkoutApi';
 import { maskCpf, maskPhone } from './checkoutUtils';
 
+export const PAYMENT_METHOD_MAP = {
+  pix: 'pix',
+  cartao: 'credit_card',
+  cartao_credito: 'credit_card',
+  credit_card: 'credit_card',
+  card: 'credit_card',
+  credit: 'credit_card',
+  crypto: 'crypto',
+  cripto: 'crypto',
+  criptomoeda: 'crypto',
+  hybrid_pix_card: 'hybrid_pix_card',
+  pix_cartao: 'hybrid_pix_card',
+  pix_card: 'hybrid_pix_card',
+  hybrid_two_cards: 'hybrid_two_cards',
+  dois_cartoes: 'hybrid_two_cards',
+  two_cards: 'hybrid_two_cards',
+  asaas_installments: 'asaas_installments',
+  boleto: 'asaas_installments',
+  carne: 'asaas_installments',
+  boleto_parcelado: 'asaas_installments',
+  boleto_digital: 'asaas_installments',
+};
+
 /**
- * Hook para leitura automática de parâmetros na URL e auto-aplicação de cupons:
- * Suporta: ?name=...&email=...&phone=...&cpf=...&coupon=...&recover=...
+ * Hook para leitura automática de parâmetros na URL e auto-aplicação de cupons e forma de pagamento:
+ * Suporta: ?name=...&email=...&phone=...&cpf=...&coupon=...&payment_method=...&recover=...
  */
 export default function usePreFilledCheckout({
   product,
@@ -13,10 +36,12 @@ export default function usePreFilledCheckout({
   setFormData,
   setAppliedCoupon,
   appliedCoupon,
+  setPaymentMethod,
   addToast,
 }) {
   const [isPreFilled, setIsPreFilled] = useState(false);
   const [preFilledCouponCode, setPreFilledCouponCode] = useState(null);
+  const [preFilledPaymentMethod, setPreFilledPaymentMethod] = useState(null);
   const [couponMessage, setCouponMessage] = useState(null);
 
   const parsedUrlRef = useRef(false);
@@ -39,12 +64,13 @@ export default function usePreFilledCheckout({
     const rawCpf = params.get('cpf') || params.get('customer_cpf') || params.get('document') || params.get('doc') || '';
     const coupon = params.get('coupon') || params.get('cupom') || params.get('voucher') || '';
     const recoverToken = params.get('recover') || params.get('recovery_token') || params.get('token') || '';
+    const rawPayment = params.get('payment_method') || params.get('payment') || params.get('metodo') || params.get('forma_pagamento') || params.get('method') || '';
 
     const hasCustomerData = Boolean(name.trim() || email.trim() || rawPhone.trim() || rawCpf.trim());
 
     if (hasCustomerData) {
       setIsPreFilled(true);
-      setFormData((prev) => ({
+      setFormData?.((prev) => ({
         ...prev,
         name: name.trim() || prev.name,
         email: email.trim().toLowerCase() || prev.email,
@@ -58,6 +84,15 @@ export default function usePreFilledCheckout({
       setPreFilledCouponCode(coupon.trim().toUpperCase());
     }
 
+    if (rawPayment.trim()) {
+      const normalized = PAYMENT_METHOD_MAP[rawPayment.trim().toLowerCase()];
+      if (normalized) {
+        setIsPreFilled(true);
+        setPreFilledPaymentMethod(normalized);
+        setPaymentMethod?.(normalized);
+      }
+    }
+
     // Se tiver recover token e faltar dados, busca no backend
     if (recoverToken.trim() && !recoveryFetchedRef.current) {
       recoveryFetchedRef.current = true;
@@ -65,7 +100,7 @@ export default function usePreFilledCheckout({
         .then((cartData) => {
           if (!cartData) return;
           setIsPreFilled(true);
-          setFormData((prev) => ({
+          setFormData?.((prev) => ({
             ...prev,
             name: prev.name || cartData.customer_name || '',
             email: prev.email || cartData.customer_email || '',
@@ -81,9 +116,23 @@ export default function usePreFilledCheckout({
           // Ignora silenciosamente se o token estiver expirado ou inválido
         });
     }
-  }, [setFormData]);
+  }, [setFormData, setPaymentMethod]);
 
-  // 2. Auto-aplica cupom quando produto/oferta estiverem carregados
+  // 2. Valida compatibilidade do método com restrições do produto quando produto carregar
+  useEffect(() => {
+    if (!preFilledPaymentMethod || !setPaymentMethod || !product) return;
+    if (product.payment_methods === 'crypto_only' && preFilledPaymentMethod !== 'crypto') {
+      setPaymentMethod('crypto');
+      return;
+    }
+    if (product.payment_methods === 'pix_card' && preFilledPaymentMethod === 'crypto') {
+      setPaymentMethod('pix');
+      return;
+    }
+    setPaymentMethod(preFilledPaymentMethod);
+  }, [product, preFilledPaymentMethod, setPaymentMethod]);
+
+  // 3. Auto-aplica cupom quando produto/oferta estiverem carregados
   useEffect(() => {
     if (!preFilledCouponCode || couponAppliedRef.current || appliedCoupon) return;
     if (!product && !selectedOffer) return;
@@ -94,7 +143,7 @@ export default function usePreFilledCheckout({
     validateCouponApi(preFilledCouponCode, activeSlug, selectedBumpIds)
       .then((data) => {
         if (data && data.valid) {
-          setAppliedCoupon(data);
+          setAppliedCoupon?.(data);
           const successMsg = `Cupom "${preFilledCouponCode}" aplicado automaticamente via link!`;
           setCouponMessage({ type: 'success', text: successMsg });
           addToast?.(successMsg, 'success');
@@ -113,6 +162,7 @@ export default function usePreFilledCheckout({
   return {
     isPreFilled,
     preFilledCouponCode,
+    preFilledPaymentMethod,
     couponMessage,
   };
 }

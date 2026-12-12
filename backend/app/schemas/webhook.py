@@ -3,14 +3,16 @@ from typing import Optional, List
 from datetime import datetime
 
 SUPPORTED_WEBHOOK_EVENTS = [
-    "order.approved",       # Compra Aprovada
-    "order.waiting_payment", # Pix Gerado
-    "order.refunded",       # Reembolso
-    "order.chargeback",     # Chargeback
-    "order.card_declined",  # Cartão Recusado
-    "order.expired",        # Pix Expirado
+    "order.approved",            # Compra Aprovada
+    "order.waiting_payment",     # Pix Gerado
+    "order.bank_slip_generated", # Boleto Gerado
+    "order.refunded",            # Reembolso
+    "order.chargeback",          # Chargeback
+    "order.card_declined",       # Cartão Recusado
+    "order.expired",             # Pix Expirado
     "Compra Aprovada",
     "Pix Gerado",
+    "Boleto Gerado",
     "Reembolso",
     "Chargeback",
     "Cartão Recusado",

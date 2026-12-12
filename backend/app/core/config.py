@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str = os.getenv("SECRET_KEY", "supersecret-jwt-key-projeto-base-981273491")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
     # Pepper for password hashing (kept secret on the server)
     SECURITY_PASSWORD_PEPPER: str = os.getenv("SECURITY_PASSWORD_PEPPER", "custom-pepper-salt-projeto-base-secure-key-2026")
@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     SUPERADMIN_EMAIL: str = os.getenv("SUPERADMIN_EMAIL", "aryarajmarketing@gmail.com")
     SUPERADMIN_PASSWORD: str = os.getenv("SUPERADMIN_PASSWORD", "SuperAdmin@2026!")
     SUPERADMIN_NAME: str = os.getenv("SUPERADMIN_NAME", "Super Admin")
+
+    # Chave Mestra para Criptografia em Repouso de Credenciais de Gateways e Notas Fiscais
+    DATABASE_ENCRYPTION_KEY: str = os.getenv("DATABASE_ENCRYPTION_KEY", "")
+
+    # Origens CORS permitidas (separadas por vírgula ou '*' para desenvolvimento)
+    ALLOWED_CORS_ORIGINS: str = os.getenv("ALLOWED_CORS_ORIGINS", "*")
 
     # Brevo Email API
     BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "")

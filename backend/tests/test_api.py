@@ -444,7 +444,15 @@ def test_non_superadmin_forbidden_from_management_endpoints():
     inv_create_res = client.post("/api/v1/auth/invites", json={"role": "user", "duration_hours": 1}, headers=user_headers)
     assert inv_create_res.status_code == 403
 
-def test_backup_system_full_flow():
+def test_backup_system_full_flow(monkeypatch):
+    import subprocess
+    from app.services import backup_service
+
+    def fake_subprocess_run(*args, **kwargs):
+        return subprocess.CompletedProcess(args=args[0] if args else [], returncode=0, stdout=b"PGDMP_TEST_DATA", stderr=b"")
+
+    monkeypatch.setattr(backup_service.subprocess, "run", fake_subprocess_run)
+
     # Login superadmin
     login_res = client.post("/api/v1/auth/login", json={
         "email": settings.SUPERADMIN_EMAIL,

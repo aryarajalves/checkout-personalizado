@@ -13,7 +13,6 @@ class BuyerRequestCodeResponse(BaseModel):
     message: str
     email: str
     expires_in_minutes: int = 15
-    dev_code: Optional[str] = None # Apenas disponibilizado em ambiente de teste/dev para agilidade
 
 class BuyerVerifyCode(BaseModel):
     email: EmailStr = Field(..., description="E-mail utilizado na compra")

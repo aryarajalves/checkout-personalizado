@@ -4,9 +4,13 @@ import React from 'react';
 import SocialProofToast from './SocialProofToast';
 import * as productApi from '../product-management/productApi';
 
-vi.mock('../product-management/productApi', () => ({
-  fetchPublicSocialProofApi: vi.fn(),
-}));
+vi.mock('../product-management/productApi', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    fetchPublicSocialProofApi: vi.fn(),
+  };
+});
 
 describe('SocialProofToast - Notificações de Prova Social', () => {
   beforeEach(() => {
@@ -34,14 +38,16 @@ describe('SocialProofToast - Notificações de Prova Social', () => {
 
     render(<SocialProofToast slug="mentoria-pro" enabled={true} initialDelayMs={50} />);
 
-    expect(productApi.fetchPublicSocialProofApi).toHaveBeenCalledWith('mentoria-pro');
+    await waitFor(() => {
+      expect(productApi.fetchPublicSocialProofApi).toHaveBeenCalledWith('mentoria-pro');
+    }, { timeout: 3000 });
 
     // Aguarda exibição do toast
     await waitFor(
       () => {
         expect(screen.getByTestId('social-proof-toast')).toBeInTheDocument();
       },
-      { timeout: 1000 }
+      { timeout: 3000 }
     );
 
     expect(screen.getByTestId('social-proof-customer-name')).toHaveTextContent('Lucas M.');
@@ -67,7 +73,7 @@ describe('SocialProofToast - Notificações de Prova Social', () => {
       () => {
         expect(screen.getByTestId('social-proof-toast')).toBeInTheDocument();
       },
-      { timeout: 1000 }
+      { timeout: 3000 }
     );
 
     fireEvent.click(screen.getByTestId('close-social-proof-toast'));

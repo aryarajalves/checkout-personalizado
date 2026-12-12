@@ -213,5 +213,23 @@ describe('ProductActionsDropdown - Menu Suspenso de Ações do Produto', () => {
       HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
     }
   });
+
+  it('dispara onManageSound e fecha o menu ao clicar em Som de Venda', () => {
+    const handleSound = vi.fn();
+    render(
+      <ProductActionsDropdown
+        product={mockProduct}
+        onManagePixel={vi.fn()}
+        onManageSound={handleSound}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('btn-funnel-menu-99'));
+    fireEvent.click(screen.getByTestId('btn-sound-99'));
+
+    expect(handleSound).toHaveBeenCalledTimes(1);
+    expect(handleSound).toHaveBeenCalledWith(mockProduct);
+    expect(screen.queryByTestId('dropdown-menu-99')).not.toBeInTheDocument();
+  });
 });
 

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Loader2, Save, UserCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Loader2, Save, UserCheck, CheckCircle2, AlertTriangle, Search, X } from 'lucide-react';
 
 export default function AffiliateFormModal({
   isOpen,
@@ -11,6 +11,9 @@ export default function AffiliateFormModal({
   const isEditing = Boolean(initialData?.id);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [userSearch, setUserSearch] = useState('');
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const userDropdownRef = useRef(null);
 
   const [formData, setFormData] = useState({
     user_id: '',
@@ -83,12 +86,44 @@ export default function AffiliateFormModal({
     setErrorMsg('');
   }, [initialData, isOpen, users]);
 
+  useEffect(() => {
+    setIsUserDropdownOpen(false);
+  }, [isOpen, initialData]);
+
+  useEffect(() => {
+    if (selectedUser) {
+      setUserSearch(`${selectedUser.name} (${selectedUser.email})`);
+    } else if (!initialData) {
+      setUserSearch('');
+    }
+  }, [selectedUser, initialData]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target)) {
+        setIsUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
   if (!isOpen) return null;
 
-  const handleUserSelect = (e) => {
-    const userId = e.target.value;
-    if (!userId) {
+  const filteredUsers = users.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    if (selectedUser && `${selectedUser.name} (${selectedUser.email})`.toLowerCase() === q) return true;
+    return (
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q)
+    );
+  });
+
+  const handleSelectUserOption = (u) => {
+    if (!u) {
       setSelectedUser(null);
+      setUserSearch('');
       setFormData((prev) => ({
         ...prev,
         user_id: '',
@@ -99,29 +134,29 @@ export default function AffiliateFormModal({
         pix_key: '',
         affiliate_code: '',
       }));
+      setIsUserDropdownOpen(false);
       return;
     }
 
-    const u = users.find((x) => String(x.id) === String(userId));
-    if (u) {
-      setSelectedUser(u);
-      const cleanFirstWord = (u.name || '').trim().split(' ')[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const suggestedCode = cleanFirstWord ? `${cleanFirstWord}10` : '';
+    setSelectedUser(u);
+    setUserSearch(`${u.name} (${u.email})`);
+    setIsUserDropdownOpen(false);
+    const cleanFirstWord = (u.name || '').trim().split(' ')[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const suggestedCode = cleanFirstWord ? `${cleanFirstWord}10` : '';
 
-      setFormData((prev) => ({
-        ...prev,
-        user_id: u.id,
-        name: u.name,
-        email: u.email,
-        phone: u.phone || '',
-        document: u.document || '',
-        pix_key: u.pix_key || '',
-        pix_key_type: u.pix_key_type || 'cpf',
-        crypto_wallet: u.crypto_wallet || '',
-        affiliate_code: prev.affiliate_code || suggestedCode,
-      }));
-      setErrorMsg('');
-    }
+    setFormData((prev) => ({
+      ...prev,
+      user_id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone || '',
+      document: u.document || '',
+      pix_key: u.pix_key || '',
+      pix_key_type: u.pix_key_type || 'cpf',
+      crypto_wallet: u.crypto_wallet || '',
+      affiliate_code: prev.affiliate_code || suggestedCode,
+    }));
+    setErrorMsg('');
   };
 
   const handleSubmit = (e) => {
@@ -168,26 +203,117 @@ export default function AffiliateFormModal({
 
         <form onSubmit={handleSubmit}>
           <div className="affiliate-modal-body">
-            {/* Seletor de Usuário */}
-            <div className="affiliate-form-group">
+            {/* Seletor de Usuário Pesquisável */}
+            <div className="affiliate-form-group" ref={userDropdownRef} style={{ position: 'relative' }}>
               <label style={{ fontWeight: 600, color: '#0f172a' }}>
                 Selecionar Usuário da Plataforma (Afiliado) *
               </label>
-              <select
-                className="affiliate-form-select"
-                value={formData.user_id}
-                onChange={handleUserSelect}
-                required
-                data-testid="select-affiliate-user"
-                style={{ fontSize: '14px', padding: '10px 12px' }}
-              >
-                <option value="">Selecione um usuário cadastrado...</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.email}) {u.pix_key ? '— ✓ Pix OK' : '— ⚠️ Sem Pix'}
-                  </option>
-                ))}
-              </select>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <Search size={15} color="#64748b" style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }} />
+                <input
+                  type="text"
+                  autoComplete="off"
+                  name="affiliate_user_search_field"
+                  value={userSearch}
+                  onFocus={() => setIsUserDropdownOpen(true)}
+                  onChange={(e) => {
+                    setUserSearch(e.target.value);
+                    setIsUserDropdownOpen(true);
+                    if (selectedUser) {
+                      setSelectedUser(null);
+                      setFormData((prev) => ({ ...prev, user_id: '', name: '', email: '' }));
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setIsUserDropdownOpen(false);
+                  }}
+                  placeholder="Digite o nome ou e-mail do usuário..."
+                  data-testid="input-search-affiliate-user"
+                  style={{ width: '100%', fontSize: '14px', padding: '10px 34px 10px 36px' }}
+                />
+                {(userSearch || selectedUser) && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectUserOption(null)}
+                    title="Limpar seleção"
+                    data-testid="clear-affiliate-user-btn"
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              {isUserDropdownOpen && (
+                <div
+                  data-testid="affiliate-user-dropdown"
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    zIndex: 50,
+                    marginTop: '4px',
+                    maxHeight: '210px',
+                    overflowY: 'auto',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '10px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                  }}
+                >
+                  {filteredUsers.length === 0 ? (
+                    <div style={{ padding: '12px 14px', fontSize: '13px', color: '#64748b', textAlign: 'center' }}>
+                      Nenhum usuário encontrado para "{userSearch}"
+                    </div>
+                  ) : (
+                    filteredUsers.map((u) => {
+                      const isSel = String(formData.user_id) === String(u.id);
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => handleSelectUserOption(u)}
+                          data-testid={`affiliate-user-option-${u.id}`}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '10px 14px',
+                            border: 'none',
+                            borderBottom: '1px solid #f1f5f9',
+                            backgroundColor: isSel ? '#eff6ff' : '#ffffff',
+                            color: '#0f172a',
+                            fontSize: '13.5px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '8px',
+                          }}
+                        >
+                          <span>
+                            <strong>{u.name}</strong>{' '}
+                            <span style={{ color: '#64748b', fontSize: '12.5px' }}>({u.email})</span>
+                          </span>
+                          <span style={{ fontSize: '11.5px', fontWeight: 600, color: u.pix_key ? '#16a34a' : '#d97706', flexShrink: 0 }}>
+                            {u.pix_key ? '✓ Pix OK' : '⚠️ Sem Pix'}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Preview dos dados sincronizados da conta do usuário */}
@@ -265,19 +391,57 @@ export default function AffiliateFormModal({
               </div>
 
               <div className="affiliate-form-group">
-                <label>Comissão Padrão (%) *</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  max="100"
-                  required
-                  className="affiliate-form-input"
-                  placeholder="20.0"
-                  value={formData.default_commission_percent}
-                  onChange={(e) => setFormData({ ...formData, default_commission_percent: e.target.value })}
-                  data-testid="input-affiliate-commission"
-                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label style={{ margin: 0 }}>Comissão Padrão (%) *</label>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#0284c7' }}>
+                    {formData.default_commission_percent !== '' ? `${formData.default_commission_percent}%` : '0%'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value={formData.default_commission_percent !== '' ? formData.default_commission_percent : 0}
+                    onChange={(e) => setFormData({ ...formData, default_commission_percent: e.target.value })}
+                    data-testid="slider-affiliate-default-commission"
+                    style={{
+                      flex: 1,
+                      height: '6px',
+                      cursor: 'pointer',
+                      accentColor: '#0284c7',
+                    }}
+                  />
+                  <div style={{ position: 'relative', width: '80px' }}>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="100"
+                      required
+                      className="affiliate-form-input"
+                      placeholder="20.0"
+                      value={formData.default_commission_percent}
+                      onChange={(e) => setFormData({ ...formData, default_commission_percent: e.target.value })}
+                      data-testid="input-affiliate-commission"
+                      style={{ width: '100%', textAlign: 'center', paddingRight: '18px' }}
+                    />
+                    <span
+                      style={{
+                        position: 'absolute',
+                        right: '6px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        fontSize: '12px',
+                        color: '#94a3b8',
+                        pointerEvents: 'none',
+                      }}
+                    >
+                      %
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 

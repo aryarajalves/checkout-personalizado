@@ -9,18 +9,21 @@ export default function CheckoutAsaasInstallmentForm({
   onAsaasChange,
 }) {
   const maxInst = Math.max(2, parseInt(product?.asaas_max_installments || 12, 10));
+  const freeInst = Math.max(1, parseInt(product?.asaas_free_installments_count || 1, 10));
+  const interestPayer = product?.asaas_interest_payer || 'producer';
   const interestRate = parseFloat(product?.asaas_interest_percent || 0);
   const requireEntryPix = product?.asaas_require_entry_pix !== undefined ? Boolean(product?.asaas_require_entry_pix) : true;
   const currentInst = Math.min(maxInst, Math.max(2, parseInt(asaasData?.installments || 2, 10)));
 
-  // Calcular valor por parcela com juros mensais simples se configurado
+  // Calcular valor por parcela com juros mensais respeitando parcelas sem juros e pagador dos juros
   const calculateInstallmentDetail = (n) => {
-    const total = interestRate > 0 ? totalPriceBrl * (1 + (interestRate / 100) * n) : totalPriceBrl;
+    const appliesInterest = interestPayer === 'buyer' && n > freeInst && interestRate > 0;
+    const total = appliesInterest ? totalPriceBrl * (1 + (interestRate / 100) * n) : totalPriceBrl;
     const installmentVal = total / n;
     return {
       total,
       installmentVal,
-      hasInterest: interestRate > 0,
+      hasInterest: appliesInterest,
     };
   };
 

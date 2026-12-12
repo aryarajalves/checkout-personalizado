@@ -117,6 +117,8 @@ describe('ProductABTestModal - Teste A/B de Checkout e Ofertas', () => {
         name: 'Teste Mestres 50/50',
         offer_a_id: 101,
         offer_b_id: 102,
+        variant_a_offer_id: 101,
+        variant_b_offer_id: 102,
         split_ratio: 50,
       });
       expect(mockFeedback).toHaveBeenCalledWith('success', expect.stringContaining('iniciado com sucesso'));

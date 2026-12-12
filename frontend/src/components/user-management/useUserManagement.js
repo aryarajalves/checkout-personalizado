@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '../../context/ToastContext';
 import {
+  createUserApi,
+  updateUserApi,
   deleteUserApi,
   bulkDeleteUsersApi,
   deleteInviteApi,
@@ -29,7 +31,13 @@ export function useUserManagement(currentUser) {
   // Edição de Usuário
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
   const [selectedRole, setSelectedRole] = useState('user');
+
+  // Criação Direta de Usuário
+  const [createUserModalOpen, setCreateUserModalOpen] = useState(false);
+  const [createUserLoading, setCreateUserLoading] = useState(false);
 
   // Redefinição de Senha
   const [resetModalOpen, setResetModalOpen] = useState(false);
@@ -149,8 +157,27 @@ export function useUserManagement(currentUser) {
 
   const handleOpenEdit = (user) => {
     setEditingUser(user);
+    setEditName(user.name || '');
+    setEditEmail(user.email || '');
     setSelectedRole(user.role);
     setEditModalOpen(true);
+  };
+
+  const handleCreateUser = async (payload) => {
+    const token = localStorage.getItem('auth_token');
+    try {
+      setCreateUserLoading(true);
+      const created = await createUserApi(payload, token);
+      addToast(`Usuário ${created.name} criado com sucesso!`, 'success');
+      setCreateUserModalOpen(false);
+      await fetchUsers();
+      return created;
+    } catch (err) {
+      addToast(err.message || 'Erro ao criar usuário.', 'error');
+      throw err;
+    } finally {
+      setCreateUserLoading(false);
+    }
   };
 
   const handleSaveRole = async (e) => {
@@ -158,24 +185,22 @@ export function useUserManagement(currentUser) {
     if (!editingUser) return;
     const token = localStorage.getItem('auth_token');
     try {
-      const res = await fetch(`/api/v1/auth/users/${editingUser.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+      await updateUserApi(
+        editingUser.id,
+        {
+          name: editName.trim(),
+          email: editEmail.trim().toLowerCase(),
+          role: selectedRole,
         },
-        body: JSON.stringify({ role: selectedRole }),
-      });
+        token
+      );
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Erro ao atualizar perfil.');
-
-      addToast(`Perfil de ${editingUser.name} alterado com sucesso!`, 'success');
+      addToast(`Usuário ${editName.trim() || editingUser.name} atualizado com sucesso!`, 'success');
       setEditModalOpen(false);
       setEditingUser(null);
       fetchUsers();
     } catch (err) {
-      addToast(err.message || 'Erro ao atualizar perfil.', 'error');
+      addToast(err.message || 'Erro ao atualizar usuário.', 'error');
     }
   };
 
@@ -388,10 +413,18 @@ export function useUserManagement(currentUser) {
     editModalOpen,
     setEditModalOpen,
     editingUser,
+    editName,
+    setEditName,
+    editEmail,
+    setEditEmail,
     selectedRole,
     setSelectedRole,
     handleOpenEdit,
     handleSaveRole,
+    createUserModalOpen,
+    setCreateUserModalOpen,
+    createUserLoading,
+    handleCreateUser,
     resetModalOpen,
     setResetModalOpen,
     resetData,

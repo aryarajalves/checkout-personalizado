@@ -100,4 +100,18 @@ describe('CheckoutBillingAddress Component', () => {
     fireEvent.click(lookupBtn);
     expect(onCepBlurMock).toHaveBeenCalledWith('01310-100');
   });
+
+  it('renders shipping title and description when isShipping is true', () => {
+    render(
+      <CheckoutBillingAddress
+        billingAddress={defaultAddress}
+        onChange={vi.fn()}
+        onCepBlur={vi.fn()}
+        isShipping={true}
+      />
+    );
+
+    expect(screen.getByText('Endereço de Entrega (Produto Físico)')).toBeInTheDocument();
+    expect(screen.getByText(/Informe onde deseja receber o produto físico/i)).toBeInTheDocument();
+  });
 });

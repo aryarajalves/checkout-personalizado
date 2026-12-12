@@ -137,4 +137,62 @@ describe('ProductSplitModal - Co-Produção com Prazo de Contrato (valid_until)'
     expect(savedRules[0].valid_until).toBeNull();
     expect(savedRules[1].valid_until).toBe('2027-06-30T23:59:59Z');
   });
+
+  it('exibe popup centralizado de confirmação ao clicar na lixeira para excluir sócio', () => {
+    render(
+      <ProductSplitModal
+        isOpen={true}
+        product={mockProduct}
+        availableRecipients={mockAvailableRecipients}
+        loading={false}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    // Clicar no botão de lixeira da primeira regra
+    const removeBtn = screen.getByTestId('remove-split-rule-0');
+    fireEvent.click(removeBtn);
+
+    // Popup de confirmação deve aparecer
+    expect(screen.getByTestId('confirm-delete-split-partner-modal')).toBeInTheDocument();
+    expect(screen.getByText('Remover Sócio do Split')).toBeInTheDocument();
+    expect(screen.getByTestId('confirm-delete-split-partner-message')).toHaveTextContent('Sócio Fundador');
+
+    // Ao cancelar, o popup fecha e o sócio continua na lista
+    const cancelBtn = screen.getByTestId('cancel-delete-split-partner-btn');
+    fireEvent.click(cancelBtn);
+
+    expect(screen.queryByTestId('confirm-delete-split-partner-modal')).not.toBeInTheDocument();
+    expect(screen.getByTestId('split-rule-row-0')).toBeInTheDocument();
+  });
+
+  it('remove o sócio do split ao confirmar a exclusão no popup', () => {
+    render(
+      <ProductSplitModal
+        isOpen={true}
+        product={mockProduct}
+        availableRecipients={mockAvailableRecipients}
+        loading={false}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('split-rule-row-0')).toBeInTheDocument();
+    expect(screen.getByTestId('split-rule-row-1')).toBeInTheDocument();
+
+    // Clicar na lixeira da primeira regra
+    const removeBtn = screen.getByTestId('remove-split-rule-0');
+    fireEvent.click(removeBtn);
+
+    // Confirmar a exclusão
+    const confirmBtn = screen.getByTestId('confirm-delete-split-partner-btn');
+    fireEvent.click(confirmBtn);
+
+    // Popup fecha e agora resta apenas 1 linha
+    expect(screen.queryByTestId('confirm-delete-split-partner-modal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('split-rule-row-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('split-rule-row-0')).toBeInTheDocument();
+  });
 });

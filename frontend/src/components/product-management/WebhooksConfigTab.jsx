@@ -11,6 +11,7 @@ import { WebhookDeleteConfirmModal } from './WebhookDeleteConfirmModal';
 export const AVAILABLE_EVENTS = [
   { id: 'order.approved', label: 'Compra Aprovada', chipClass: 'approved' },
   { id: 'order.waiting_payment', label: 'Pix Gerado', chipClass: 'waiting' },
+  { id: 'order.bank_slip_generated', label: 'Boleto Gerado', chipClass: 'waiting' },
   { id: 'order.refunded', label: 'Reembolso', chipClass: 'refunded' },
   { id: 'order.chargeback', label: 'Chargeback', chipClass: 'chargeback' },
   { id: 'order.card_declined', label: 'Cartão Recusado', chipClass: 'declined' },

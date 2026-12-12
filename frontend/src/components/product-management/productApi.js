@@ -10,15 +10,29 @@ function getAuthHeaders() {
   };
 }
 
-export async function fetchProductsApi() {
-  const res = await fetch('/api/v1/products', {
+export async function fetchProductsPaginatedApi({ page = 1, limit = 20, search = '' } = {}) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (search && search.trim()) params.append('search', search.trim());
+  const res = await fetch(`/api/v1/products?${params.toString()}`, {
     headers: getAuthHeaders(),
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     throw new Error(error.detail || 'Falha ao carregar lista de produtos.');
   }
-  return res.json();
+  const data = await res.json();
+  if (Array.isArray(data)) {
+    return { items: data, total: data.length, page: 1, limit, total_pages: 1 };
+  }
+  return data;
+}
+
+export async function fetchProductsApi(options = null) {
+  if (options && typeof options === 'object') {
+    return fetchProductsPaginatedApi(options);
+  }
+  const data = await fetchProductsPaginatedApi({ page: 1, limit: 100 });
+  return data.items || [];
 }
 
 export async function createProductApi(payload) {

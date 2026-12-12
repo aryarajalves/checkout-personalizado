@@ -93,7 +93,10 @@ def test_request_code_and_verify_flow(db):
     assert res_req.status_code == 200
     data_req = res_req.json()
     assert data_req["email"] == "mariana@teste.com"
-    otp_code = data_req["dev_code"]
+    assert "dev_code" not in data_req
+    db_record = db.query(BuyerAccessCode).filter(BuyerAccessCode.email == "mariana@teste.com").first()
+    assert db_record is not None
+    otp_code = db_record.code
     assert len(otp_code) == 6
 
     # 2. Tenta código inválido
@@ -165,7 +168,8 @@ def test_buyer_orders_and_regenerate_pix(db):
 
     # Autentica
     res_req = client.post("/api/v1/buyer-portal/request-code", json={"email": "carlos@teste.com"})
-    code = res_req.json()["dev_code"]
+    assert res_req.status_code == 200
+    code = db.query(BuyerAccessCode).filter(BuyerAccessCode.email == "carlos@teste.com").first().code
     res_ver = client.post("/api/v1/buyer-portal/verify-code", json={"email": "carlos@teste.com", "code": code})
     headers = {"Authorization": f"Bearer {res_ver.json()['access_token']}"}
 
@@ -234,7 +238,8 @@ def test_buyer_subscriptions_and_update_card(db):
 
     # Autentica
     res_req = client.post("/api/v1/buyer-portal/request-code", json={"email": "larissa@teste.com"})
-    code = res_req.json()["dev_code"]
+    assert res_req.status_code == 200
+    code = db.query(BuyerAccessCode).filter(BuyerAccessCode.email == "larissa@teste.com").first().code
     res_ver = client.post("/api/v1/buyer-portal/verify-code", json={"email": "larissa@teste.com", "code": code})
     headers = {"Authorization": f"Bearer {res_ver.json()['access_token']}"}
 

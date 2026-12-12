@@ -96,10 +96,14 @@ def test_coupon_crud_and_validation():
     assert c1["never_expires"] is True
     assert c1["current_uses"] == 0
 
-    # 3. Listar cupons
+    # 3. Listar cupons (paginado)
     list_res = client.get("/api/v1/coupons", headers=headers)
     assert list_res.status_code == 200
-    assert len(list_res.json()) == 1
+    list_data = list_res.json()
+    assert list_data["total"] == 1
+    assert list_data["page"] == 1
+    assert list_data["total_pages"] == 1
+    assert len(list_data["items"]) == 1
 
     # 4. Validar cupom na rota pública de checkout
     val_res = client.post("/api/v1/checkout/validate-coupon", json={

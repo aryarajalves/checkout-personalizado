@@ -71,3 +71,13 @@ class ValidateCouponResponse(BaseModel):
     final_amount_brl: float
     final_amount_usd: Optional[float] = None
     message: str
+
+
+class PaginatedCouponResponse(BaseModel):
+    items: List[CouponResponse]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
+    active_count: int = 0
+    total_uses: int = 0

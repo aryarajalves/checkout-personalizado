@@ -10,9 +10,13 @@ function getAuthHeaders() {
   };
 }
 
-export async function fetchCouponsApi(productId = null) {
-  const query = productId ? `?product_id=${productId}` : '';
-  const res = await fetch(`/api/v1/coupons${query}`, {
+export async function fetchCouponsApi(options = {}) {
+  const opts = typeof options === 'number' || options === null ? { productId: options } : options;
+  const { productId = null, page = 1, limit = 20, search = '' } = opts || {};
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (productId) params.append('product_id', String(productId));
+  if (search && search.trim()) params.append('search', search.trim());
+  const res = await fetch(`/api/v1/coupons?${params.toString()}`, {
     headers: getAuthHeaders(),
   });
   if (!res.ok) {
@@ -61,12 +65,13 @@ export async function deleteCouponApi(couponId) {
 }
 
 export async function fetchProductsForCouponsApi() {
-  const res = await fetch('/api/v1/products', {
+  const res = await fetch('/api/v1/products?limit=100', {
     headers: getAuthHeaders(),
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     throw new Error(error.detail || 'Falha ao carregar lista de produtos.');
   }
-  return res.json();
+  const data = await res.json();
+  return Array.isArray(data) ? data : (data?.items || []);
 }

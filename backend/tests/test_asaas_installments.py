@@ -287,3 +287,28 @@ def test_asaas_webhook_payment_overdue():
     assert res.status_code == 200
     res_data = res.json()
     assert res_data["installment_status"] == "overdue"
+
+def test_product_asaas_free_installments_config():
+    client = TestClient(app)
+    token = get_auth_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Atualizar produto configurando 3 parcelas sem juros e comprador pagando juros
+    db = TestingSessionLocal()
+    prod = db.query(Product).filter(Product.slug == "mentoria-asaas-carnet").first()
+    prod_id = prod.id
+    db.close()
+
+    update_payload = {
+        "asaas_max_installments": 12,
+        "asaas_free_installments_count": 3,
+        "asaas_interest_percent": 2.5,
+        "asaas_interest_payer": "buyer",
+    }
+    res = client.put(f"/api/v1/products/{prod_id}", json=update_payload, headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["asaas_max_installments"] == 12
+    assert data["asaas_free_installments_count"] == 3
+    assert data["asaas_interest_percent"] == 2.5
+    assert data["asaas_interest_payer"] == "buyer"

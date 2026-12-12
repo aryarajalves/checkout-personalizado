@@ -130,4 +130,49 @@ describe('GatewayManagement Component', () => {
     expect(screen.getByTestId('confirm-delete-recipient-overlay')).toBeInTheDocument();
     expect(screen.getByText('Excluir Recebedor do Split')).toBeInTheDocument();
   });
+
+  it('renders Asaas toggle with toggle-switch class preventing full-screen overflow', async () => {
+    renderComponent();
+
+    await waitFor(() => {
+      const asaasToggle = screen.getByTestId('toggle-asaas');
+      expect(asaasToggle).toBeInTheDocument();
+      expect(asaasToggle.closest('label')).toHaveClass('toggle-switch');
+      expect(asaasToggle.nextElementSibling).toHaveClass('toggle-slider');
+    });
+  });
+
+  it('toggles webhook secret and token visibility between password and text', async () => {
+    renderComponent();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('input-pagarme-webhook')).toBeInTheDocument();
+      expect(screen.getByTestId('input-nowpayments-webhook')).toBeInTheDocument();
+      expect(screen.getByTestId('input-asaas-webhook')).toBeInTheDocument();
+    });
+
+    const pagarmeInput = screen.getByTestId('input-pagarme-webhook');
+    const pagarmeToggle = screen.getByTestId('toggle-pagarme-webhook');
+    expect(pagarmeInput).toHaveAttribute('type', 'password');
+    fireEvent.click(pagarmeToggle);
+    expect(pagarmeInput).toHaveAttribute('type', 'text');
+    fireEvent.click(pagarmeToggle);
+    expect(pagarmeInput).toHaveAttribute('type', 'password');
+
+    const nowpInput = screen.getByTestId('input-nowpayments-webhook');
+    const nowpToggle = screen.getByTestId('toggle-nowpayments-webhook');
+    expect(nowpInput).toHaveAttribute('type', 'password');
+    fireEvent.click(nowpToggle);
+    expect(nowpInput).toHaveAttribute('type', 'text');
+    fireEvent.click(nowpToggle);
+    expect(nowpInput).toHaveAttribute('type', 'password');
+
+    const asaasInput = screen.getByTestId('input-asaas-webhook');
+    const asaasToggle = screen.getByTestId('toggle-asaas-webhook');
+    expect(asaasInput).toHaveAttribute('type', 'password');
+    fireEvent.click(asaasToggle);
+    expect(asaasInput).toHaveAttribute('type', 'text');
+    fireEvent.click(asaasToggle);
+    expect(asaasInput).toHaveAttribute('type', 'password');
+  });
 });

@@ -191,11 +191,12 @@ def process_asaas_installment_checkout(
         customer_data=customer_dict
     )
 
-    # Disparar webhook de compra gerada / aguardando pagamento da entrada
+    # Disparar webhooks de compra gerada / aguardando pagamento da entrada e boleto gerado
     try:
         dispatch_order_webhooks(order, "order.waiting_payment", db)
+        dispatch_order_webhooks(order, "order.bank_slip_generated", db)
     except Exception as e:
-        logger.error(f"Erro ao disparar webhook order.waiting_payment: {e}")
+        logger.error(f"Erro ao disparar webhooks do carnê Asaas: {e}")
 
     # Converter lista de parcelas para schema de resposta
     installments_resp = [

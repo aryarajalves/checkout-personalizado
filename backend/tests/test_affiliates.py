@@ -128,10 +128,14 @@ def test_create_and_list_affiliate():
     assert conflict_res.status_code == 400
     assert "e-mail" in conflict_res.json()["detail"].lower()
 
-    # Listar afiliados
+    # Listar afiliados (paginado)
     list_res = client.get("/api/v1/affiliates", headers=headers)
     assert list_res.status_code == 200
-    affiliates = list_res.json()
+    list_data = list_res.json()
+    assert list_data["total"] == 1
+    assert list_data["page"] == 1
+    assert list_data["total_pages"] == 1
+    affiliates = list_data["items"]
     assert len(affiliates) == 1
     assert affiliates[0]["id"] == affiliate_id
 

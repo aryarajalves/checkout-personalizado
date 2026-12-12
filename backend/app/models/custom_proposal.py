@@ -32,6 +32,8 @@ class CustomProposal(Base):
     max_installments = Column(Integer, nullable=False, default=12)
 
     closer_name = Column(String(100), nullable=True)
+    consultant_whatsapp = Column(String(40), nullable=True)
+    fallback_offer_url = Column(String(500), nullable=True)
     notes = Column(Text, nullable=True)
     status = Column(String(30), nullable=False, default="active", index=True) # 'active', 'paid', 'expired', 'canceled'
 

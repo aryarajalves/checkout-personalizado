@@ -208,11 +208,15 @@ Este documento consolida todos os módulos necessários para transformar o **Che
   - **Recuperação de Carrinho Abandonado:** Associação automática de variantes aos leads capturados no Step 1 do checkout.
   - **Testes Unitários:** 100% aprovados (Backend Pytest: `test_ab_testing.py` | Frontend Vitest: `ProductABTestModal.test.jsx`, `useCheckoutABTest.test.js`).
 
-#### #19. Carteiras Digitais 1-Toque no Mobile (Apple Pay & Google Pay)
+#### ✅ #19. Carteiras Digitais 1-Toque no Mobile (Apple Pay & Google Pay) [CONCLUÍDO]
 - **Objetivo:** Facilitar compras por impulso no celular usando FaceID/biometria sem precisar digitar os números do cartão físico.
-- **Entregáveis:**
-  - Integração de botão rápido Apple Pay / Google Pay nas abas de pagamento mobile.
-  - Testes unitários Frontend.
+- **Entregáveis Concluídos:**
+  - Migração de schema com script `add_digital_wallets.py` adicionando `products.enable_digital_wallets`, `orders.wallet_type` e `order_payments.wallet_type`.
+  - Serviço dedicado `backend/app/services/wallet_payment_service.py` processando pagamentos de carteiras digitais com integração de splits, afiliados e webhooks `order.approved`.
+  - Componente de Checkout Express Mobile `DigitalWalletButton.jsx` com suporte inteligente a Apple Pay e Google Pay, detecção de dispositivo, biometria e fallback.
+  - Integração no topo de `CheckoutPaymentMethods.jsx` e fluxo de finalização instantânea em `CheckoutPage.jsx`.
+  - Toggle de ativação por produto em `ProductRequirementFields.jsx` e `ProductModal.jsx`.
+  - **Testes Unitários:** 100% aprovados (Backend Pytest: `test_digital_wallets.py` | Frontend Vitest: `DigitalWalletButton.test.jsx`, `ProductRequirementFields.test.jsx`, `CheckoutPaymentMethods.test.jsx`).
 
 ---
 
@@ -276,16 +280,17 @@ Este documento consolida todos os módulos necessários para transformar o **Che
 | **#11. Upsell & Downsell Real em 1 Clique (Tokenização Cartão)** | 1-Click Buy Pós-Venda | ✅ Concluído (100%) |
 | **#12. Exit-Intent Popup (Cupom Relâmpago) & Prova Social Ao Vivo** | Retenção de Saída | ✅ Concluído (100%) |
 | **#13. Vídeo de Vendas (Mini-VSL) & Áudio WhatsApp no Checkout** | Humanização & Prova | ✅ Concluído (100%) |
-| **#14. Notificação "Cha-Ching" em Tempo Real para os Sócios** | Alertas com Split | ⏳ A Fazer |
+| **#14. Notificação "Cha-Ching" & Central de Sons AuraPay** | Alertas com Split | ✅ Concluído (100%) |
 | **#15. Central Rápida do Comprador (`/minhas-compras` — 2ª Via)** | Redução de Suporte | ✅ Concluído (100%) |
 | **#16. Co-Produção com Prazo de Contrato (`valid_until`)** | Contratos Temporários | ✅ Concluído (100%) |
 | **#17. Multi-Pixels (Google Ads e TikTok Ads)** | Escala Multi-Rede | ✅ Concluído (100%) |
 | **#18. Teste A/B Nativo de Checkout e Ofertas (Split 50/50)** | Otimização de ROI | ✅ Concluído (100%) |
-| **#19. Carteiras Digitais 1-Toque Mobile (Apple Pay & Google Pay)** | Mobile 1-Toque | ⏳ A Fazer |
+| **#19. Carteiras Digitais 1-Toque Mobile (Apple Pay & Google Pay)** | Mobile 1-Toque | ✅ Concluído (100%) |
 | **#20. Reembolso 1-Click no Painel (com Motivo de Auditoria)** | Pós-Venda Seguro | ✅ Concluído (100%) |
 | **#21. Antifraude & Endereço de Cobrança Cartão/Boleto (ViaCEP)** | Aprovação & Boletos | ✅ Concluído (100%) |
 | **#22. Editor Visual de Checkout com Preview Ao Vivo** | Builder Visual | ✅ Concluído (100%) |
 | **#23. Domínios Personalizados (CNAME Whitelabel)** | Autoridade de Marca | ✅ Concluído (100%) |
+| **#24. Emissão Automática de Notas Fiscais (eNotas Gateway)** | Conformidade Fiscal D+7 | ✅ Concluído (100%) |
 
 ---
 

@@ -138,7 +138,7 @@ export default function CheckoutOrderSummary({
         </div>
         <div className="checkout-badge-item">
           <Award size={18} className="checkout-badge-icon" />
-          <span>Garantia de 7 Dias</span>
+          <span>Garantia de {product.warranty_days !== undefined && product.warranty_days !== null ? product.warranty_days : 7} Dias</span>
         </div>
       </div>
 

@@ -6,6 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Header, status
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any
+import hmac
+import hashlib
+import json
+from app.core.encryption import decrypt_value
 
 from app.core.database import get_db
 from app.core.logger import logger
@@ -39,7 +43,7 @@ async def nowpayments_webhook(
         .filter(GatewaySetting.gateway_name == "nowpayments", GatewaySetting.is_active == True)
         .first()
     )
-    ipn_secret = gateway.webhook_secret if gateway else None
+    ipn_secret = decrypt_value(gateway.webhook_secret) if gateway else None
 
     # Validação de assinatura
     if not NowPaymentsService.verify_ipn_signature(body, x_nowpayments_sig, ipn_secret):
@@ -94,18 +98,74 @@ async def nowpayments_webhook(
     return {"status": "processed", "order_status": order.status, "order_code": order.order_code}
 
 
+def verify_pagarme_signature(raw_body: bytes, headers: dict, query_params: dict, secret: str) -> bool:
+    """Valida a autenticidade do webhook do Pagar.me V5 via token de cabeçalho ou assinatura HMAC."""
+    if not secret:
+        return True
+    secret_clean = secret.strip()
+
+    # 1. Validação via token estático (X-Webhook-Token, X-Pagarme-Token, Authorization Bearer, query param)
+    token_candidate = (
+        headers.get("x-webhook-token")
+        or headers.get("x-pagarme-token")
+        or headers.get("x-api-key")
+        or query_params.get("token")
+        or query_params.get("secret")
+    )
+    if token_candidate and token_candidate.strip() == secret_clean:
+        return True
+
+    auth_header = headers.get("authorization", "")
+    if auth_header:
+        parts = auth_header.split(" ")
+        auth_token = parts[1] if len(parts) > 1 else parts[0]
+        if auth_token.strip() == secret_clean:
+            return True
+
+    # 2. Validação via assinatura criptográfica HMAC (X-Hub-Signature ou X-Pagarme-Signature)
+    sig_header = headers.get("x-hub-signature") or headers.get("x-pagarme-signature")
+    if sig_header:
+        algo = "sha256"
+        provided_sig = sig_header
+        if "=" in sig_header:
+            algo, provided_sig = sig_header.split("=", 1)
+        algo = algo.lower().strip()
+        digest_mod = hashlib.sha256 if algo == "sha256" else hashlib.sha1
+        expected_sig = hmac.new(secret_clean.encode("utf-8"), raw_body, digest_mod).hexdigest()
+        if hmac.compare_digest(provided_sig.strip().lower(), expected_sig.lower()):
+            return True
+
+    return False
+
+
 @router.post("/pagarme", status_code=status.HTTP_200_OK)
 async def pagarme_webhook(
     request: Request,
     db: Session = Depends(get_db),
 ):
     """
-    Recebe Webhooks de eventos do Pagar.me V5 (order.paid, charge.paid, refund, chargeback, etc).
+    Recebe Webhooks de eventos do Pagar.me V5 (order.paid, charge.paid, refund, chargeback, etc)
+    com validação criptográfica de segurança e token secreto.
     """
+    raw_body = await request.body()
     try:
-        payload = await request.json()
+        payload = json.loads(raw_body)
     except Exception:
         raise HTTPException(status_code=400, detail="Payload JSON inválido.")
+
+    # Validação de segurança se webhook_secret estiver configurado
+    gateway = (
+        db.query(GatewaySetting)
+        .filter(GatewaySetting.gateway_name == "pagarme", GatewaySetting.is_active == True)
+        .first()
+    )
+    pagarme_secret = decrypt_value(gateway.webhook_secret) if gateway else None
+    if pagarme_secret:
+        headers_lower = {k.lower(): v for k, v in request.headers.items()}
+        query_params = dict(request.query_params)
+        if not verify_pagarme_signature(raw_body, headers_lower, query_params, pagarme_secret):
+            logger.error("Rejeitando webhook Pagar.me: Assinatura ou token secreto inválido.")
+            raise HTTPException(status_code=401, detail="Assinatura ou token de webhook Pagar.me inválido.")
 
     event_type = payload.get("type", "")
     data = payload.get("data", {})

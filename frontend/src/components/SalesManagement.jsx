@@ -11,6 +11,7 @@ import {
   Users,
   RotateCcw,
   Handshake,
+  Trophy,
 } from 'lucide-react';
 import {
   fetchSalesMetricsApi,
@@ -28,6 +29,7 @@ import OrderDetailsModal from './sales/OrderDetailsModal';
 import RefundModal from './sales/RefundModal';
 import RecoveryManagement from './RecoveryManagement';
 import ProposalManagement from './ProposalManagement';
+import { AchievementsTab } from './achievements';
 import { useToast } from '../context/ToastContext';
 import '../styles/sales.css';
 
@@ -266,6 +268,16 @@ export default function SalesManagement({ currentUser, initialTab = 'overview' }
           <Handshake size={16} />
           Propostas High-Ticket
         </button>
+
+        <button
+          type="button"
+          className={`sales-tab-btn ${activeTab === 'achievements' ? 'active' : ''}`}
+          onClick={() => setActiveTab('achievements')}
+          data-testid="tab-sales-achievements"
+        >
+          <Trophy size={16} />
+          Conquistas & Placas
+        </button>
       </div>
 
       {/* Tabs Content */}
@@ -305,6 +317,10 @@ export default function SalesManagement({ currentUser, initialTab = 'overview' }
 
       {activeTab === 'proposals' && (
         <ProposalManagement currentUser={currentUser} />
+      )}
+
+      {activeTab === 'achievements' && (
+        <AchievementsTab />
       )}
 
       {/* Modal de Detalhes do Pedido */}

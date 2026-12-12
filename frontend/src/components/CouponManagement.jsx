@@ -9,6 +9,7 @@ import {
 } from './coupon-management/couponApi';
 import { useToast } from '../context/ToastContext';
 import CouponFormModal from './coupon-management/CouponFormModal';
+import PaginationBar from './common/PaginationBar';
 import '../styles/coupons.css';
 
 export default function CouponManagement({ currentUser }) {
@@ -16,6 +17,12 @@ export default function CouponManagement({ currentUser }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalCoupons, setTotalCoupons] = useState(0);
+  const [activeCoupons, setActiveCoupons] = useState(0);
+  const [totalUses, setTotalUses] = useState(0);
+  const pageSize = 20;
   const [copiedCode, setCopiedCode] = useState(null);
 
   // Modal states
@@ -30,15 +37,34 @@ export default function CouponManagement({ currentUser }) {
 
   const { addToast } = useToast();
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   const loadData = async () => {
     try {
       setLoading(true);
       const [couponsData, productsData] = await Promise.all([
-        fetchCouponsApi(),
+        fetchCouponsApi({ page, limit: pageSize, search: debouncedSearch }),
         fetchProductsForCouponsApi(),
       ]);
-      setCoupons(couponsData || []);
-      setProducts(productsData || []);
+      if (Array.isArray(couponsData)) {
+        setCoupons(couponsData);
+        setTotalCoupons(couponsData.length);
+        setActiveCoupons(couponsData.filter((c) => c.is_active).length);
+        setTotalUses(couponsData.reduce((acc, c) => acc + (c.current_uses || 0), 0));
+      } else {
+        const items = couponsData?.items || [];
+        setCoupons(items);
+        setTotalCoupons(couponsData?.total ?? items.length);
+        setActiveCoupons(couponsData?.active_count ?? items.filter((c) => c.is_active).length);
+        setTotalUses(couponsData?.total_uses ?? items.reduce((acc, c) => acc + (c.current_uses || 0), 0));
+      }
+      setProducts(Array.isArray(productsData) ? productsData : (productsData?.items || []));
     } catch (err) {
       addToast('Erro ao carregar cupons de desconto.', 'error');
     } finally {
@@ -48,7 +74,7 @@ export default function CouponManagement({ currentUser }) {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [page, debouncedSearch]);
 
   const handleCopyCode = (code) => {
     try {
@@ -112,17 +138,7 @@ export default function CouponManagement({ currentUser }) {
     }
   };
 
-  const filteredCoupons = coupons.filter((c) => {
-    const q = searchTerm.toLowerCase();
-    return (
-      c.code.toLowerCase().includes(q) ||
-      (c.product_name && c.product_name.toLowerCase().includes(q))
-    );
-  });
-
-  const totalCoupons = coupons.length;
-  const activeCoupons = coupons.filter((c) => c.is_active).length;
-  const totalUses = coupons.reduce((acc, c) => acc + (c.current_uses || 0), 0);
+  const filteredCoupons = coupons;
 
   return (
     <div className="coupons-container" data-testid="coupon-management">
@@ -327,6 +343,15 @@ export default function CouponManagement({ currentUser }) {
             </table>
           </div>
         )}
+
+        <PaginationBar
+          currentPage={page}
+          pageSize={pageSize}
+          totalItems={totalCoupons}
+          onPageChange={setPage}
+          itemLabel="cupons"
+          testId="coupons-pagination-bar"
+        />
       </div>
 
       {/* Modal de Formulário (Criar / Editar) */}

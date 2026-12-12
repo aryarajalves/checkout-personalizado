@@ -168,4 +168,65 @@ describe('usePreFilledCheckout & Pre-filled Checkout (#2)', () => {
 
     expect(screen.queryByTestId('prefilled-badge')).not.toBeInTheDocument();
   });
+
+  it('deve extrair payment_method da URL e acionar setPaymentMethod com o método normalizado', () => {
+    setWindowSearch('?payment_method=credit_card&coupon=DESC10');
+
+    const setPaymentMethod = vi.fn();
+    const setFormData = vi.fn();
+
+    const { result } = renderHook(() =>
+      usePreFilledCheckout({
+        product: null,
+        selectedOffer: null,
+        setFormData,
+        setAppliedCoupon: vi.fn(),
+        appliedCoupon: null,
+        setPaymentMethod,
+      })
+    );
+
+    expect(result.current.isPreFilled).toBe(true);
+    expect(result.current.preFilledPaymentMethod).toBe('credit_card');
+    expect(setPaymentMethod).toHaveBeenCalledWith('credit_card');
+  });
+
+  it('deve normalizar aliases amigáveis em português como ?metodo=cartao, ?payment=crypto e ?forma_pagamento=boleto', () => {
+    setWindowSearch('?metodo=cartao');
+
+    const setPaymentMethod = vi.fn();
+    const { result } = renderHook(() =>
+      usePreFilledCheckout({
+        product: null,
+        selectedOffer: null,
+        setFormData: vi.fn(),
+        setAppliedCoupon: vi.fn(),
+        appliedCoupon: null,
+        setPaymentMethod,
+      })
+    );
+
+    expect(result.current.preFilledPaymentMethod).toBe('credit_card');
+    expect(setPaymentMethod).toHaveBeenCalledWith('credit_card');
+  });
+
+  it('deve respeitar restrição de produto crypto_only ajustando para crypto', () => {
+    setWindowSearch('?metodo=pix');
+
+    const setPaymentMethod = vi.fn();
+    const product = { id: 1, slug: 'prod-cripto', payment_methods: 'crypto_only' };
+
+    renderHook(() =>
+      usePreFilledCheckout({
+        product,
+        selectedOffer: null,
+        setFormData: vi.fn(),
+        setAppliedCoupon: vi.fn(),
+        appliedCoupon: null,
+        setPaymentMethod,
+      })
+    );
+
+    expect(setPaymentMethod).toHaveBeenCalledWith('crypto');
+  });
 });

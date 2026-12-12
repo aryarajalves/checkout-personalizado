@@ -75,6 +75,9 @@ class Order(Base):
     asaas_customer_id = Column(String(100), nullable=True)
     asaas_installment_id = Column(String(100), nullable=True)
 
+    # Carteiras Digitais Mobile (Apple Pay & Google Pay) (#19)
+    wallet_type = Column(String(30), nullable=True) # 'apple_pay', 'google_pay'
+
     expires_at = Column(DateTime, nullable=True)
     paid_at = Column(DateTime, nullable=True)
     refund_reason = Column(String(255), nullable=True)
@@ -108,6 +111,7 @@ class OrderPayment(Base):
     qr_code_text = Column(Text, nullable=True)
     card_last_four = Column(String(10), nullable=True)
     card_brand = Column(String(30), nullable=True)
+    wallet_type = Column(String(30), nullable=True) # 'apple_pay', 'google_pay'
     paid_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)

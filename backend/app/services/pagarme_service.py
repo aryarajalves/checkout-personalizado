@@ -10,6 +10,7 @@ import qrcode
 import qrcode.image.svg
 
 from app.core.logger import logger
+from app.core.encryption import decrypt_value
 from app.models.gateway import GatewaySetting
 from app.models.product import Product, ProductOffer, ProductSplitRule
 from app.models.order import Order
@@ -106,18 +107,19 @@ def create_pix_charge(
     phone_data = parse_phone(order.customer_phone)
 
     # Verifica se há credencial ativa do Pagar.me com API Key válida
+    real_api_key = decrypt_value(gateway_setting.api_key) if gateway_setting else None
     has_real_key = bool(
         gateway_setting
         and gateway_setting.is_active
-        and gateway_setting.api_key
-        and not gateway_setting.api_key.startswith("sk_test_placeholder")
-        and not gateway_setting.api_key.startswith("mock_")
+        and real_api_key
+        and not real_api_key.startswith("sk_test_placeholder")
+        and not real_api_key.startswith("mock_")
     )
 
     if has_real_key:
         try:
             logger.info(f"Iniciando requisição à API Pagar.me V5 para o pedido {order.order_code} (Valor: R$ {order.amount_brl:.2f})")
-            auth_header = base64.b64encode(f"{gateway_setting.api_key}:".encode("utf-8")).decode("utf-8")
+            auth_header = base64.b64encode(f"{real_api_key}:".encode("utf-8")).decode("utf-8")
             headers = {
                 "Authorization": f"Basic {auth_header}",
                 "Content-Type": "application/json",
@@ -208,18 +210,19 @@ def refund_charge(
     Se não houver credencial real configurada ou for transação de teste,
     realiza estorno simulado com log de sucesso para sandbox.
     """
+    real_api_key = decrypt_value(gateway_setting.api_key) if gateway_setting else None
     has_real_key = bool(
         gateway_setting
         and gateway_setting.is_active
-        and gateway_setting.api_key
-        and not gateway_setting.api_key.startswith("sk_test_placeholder")
-        and not gateway_setting.api_key.startswith("mock_")
+        and real_api_key
+        and not real_api_key.startswith("sk_test_placeholder")
+        and not real_api_key.startswith("mock_")
     )
 
     if has_real_key and charge_id and not charge_id.startswith("pagarme_sim_"):
         try:
             logger.info(f"Iniciando requisição de estorno no Pagar.me V5 para charge_id={charge_id}")
-            auth_header = base64.b64encode(f"{gateway_setting.api_key}:".encode("utf-8")).decode("utf-8")
+            auth_header = base64.b64encode(f"{real_api_key}:".encode("utf-8")).decode("utf-8")
             headers = {
                 "Authorization": f"Basic {auth_header}",
                 "Content-Type": "application/json",

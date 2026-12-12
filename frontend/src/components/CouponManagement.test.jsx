@@ -75,7 +75,66 @@ describe('CouponManagement Component', () => {
     expect(screen.getByText('15')).toBeInTheDocument();
   });
 
-  it('filters coupons by search term', async () => {
+  it('filters coupons by search term via backend pagination', async () => {
+    const fetchSpy = vi.spyOn(couponApi, 'fetchCouponsApi').mockImplementation(async ({ search } = {}) => {
+      if (search === 'VIP') {
+        return {
+          items: [
+            {
+              id: 2,
+              code: 'VIP50',
+              discount_percent: 50.0,
+              product_id: 10,
+              product_name: 'Curso Teste',
+              never_expires: false,
+              expires_at: '2026-12-31T23:59:00Z',
+              max_uses: 10,
+              current_uses: 5,
+              is_active: true,
+            },
+          ],
+          total: 1,
+          page: 1,
+          limit: 20,
+          total_pages: 1,
+          active_count: 1,
+          total_uses: 5,
+        };
+      }
+      return {
+        items: [
+          {
+            id: 1,
+            code: 'PROMO10',
+            discount_percent: 10.0,
+            product_id: null,
+            never_expires: true,
+            max_uses: null,
+            current_uses: 10,
+            is_active: true,
+          },
+          {
+            id: 2,
+            code: 'VIP50',
+            discount_percent: 50.0,
+            product_id: 10,
+            product_name: 'Curso Teste',
+            never_expires: false,
+            expires_at: '2026-12-31T23:59:00Z',
+            max_uses: 10,
+            current_uses: 5,
+            is_active: true,
+          },
+        ],
+        total: 2,
+        page: 1,
+        limit: 20,
+        total_pages: 1,
+        active_count: 2,
+        total_uses: 15,
+      };
+    });
+
     renderWithToast(<CouponManagement currentUser={{ role: 'superadmin' }} />);
 
     await waitFor(() => {
@@ -86,8 +145,13 @@ describe('CouponManagement Component', () => {
     const searchInput = screen.getByTestId('input-search-coupon');
     fireEvent.change(searchInput, { target: { value: 'VIP' } });
 
-    expect(screen.queryByText('PROMO10')).not.toBeInTheDocument();
-    expect(screen.getByText('VIP50')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(expect.objectContaining({ search: 'VIP', page: 1 }));
+      expect(screen.queryByText('PROMO10')).not.toBeInTheDocument();
+      expect(screen.getByText('VIP50')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('coupons-pagination-bar')).toBeInTheDocument();
   });
 
   it('opens creation modal and saves a new coupon', async () => {

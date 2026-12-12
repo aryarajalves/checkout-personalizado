@@ -1,6 +1,7 @@
 import React from 'react';
-import { Package, Edit2, Trash2, Share2, Copy, Check, CreditCard, Coins, Tag, Globe } from 'lucide-react';
+import { Package, Edit2, Trash2, Share2, Copy, Check, CreditCard, Coins, Tag, Globe, Palette } from 'lucide-react';
 import ProductActionsDropdown from './ProductActionsDropdown';
+import PaginationBar from '../common/PaginationBar';
 
 export default function ProductsTable({
   products,
@@ -18,8 +19,10 @@ export default function ProductsTable({
   onManageConversion,
   onManageDomain,
   onManageABTest,
+  onManageSound,
   onDelete,
   onNewProduct,
+  pagination = null,
 }) {
   if (loading && (!products || products.length === 0)) {
     return (
@@ -98,16 +101,21 @@ export default function ProductsTable({
               const totalSplit = (prod.split_rules || []).reduce((acc, r) => acc + (r.percentage || 0), 0);
               const splitCount = (prod.split_rules || []).length;
               const offersCount = (prod.offers || []).length;
+              const isInactive = !prod.is_active;
+              const inactiveInfoStyle = isInactive ? { opacity: 0.62 } : undefined;
+              const strikeStyle = isInactive ? { textDecoration: 'line-through', color: '#94a3b8' } : undefined;
 
               return (
                 <tr
                   key={prod.id}
                   data-testid={`product-row-${prod.id}`}
+                  className={isInactive ? 'product-row-inactive' : ''}
+                  style={isInactive ? { backgroundColor: '#f8fafc', boxShadow: 'inset 4px 0 0 #ef4444' } : undefined}
                 >
-                  <td>
-                    <div className="product-name-text">{prod.name}</div>
+                  <td style={inactiveInfoStyle}>
+                    <div className="product-name-text" style={strikeStyle}>{prod.name}</div>
                     <div className="product-slug-badge">
-                      <span>/pay/{prod.slug}</span>
+                      <span style={strikeStyle}>/pay/{prod.slug}</span>
                       <button
                         type="button"
                         onClick={() => onCopyLink(prod.slug)}
@@ -142,10 +150,10 @@ export default function ProductsTable({
                     )}
                   </td>
 
-                  <td>
+                  <td style={inactiveInfoStyle}>
                     <div className="product-price-box">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span className="price-main">{formatBRL(prod.price_brl)}</span>
+                        <span className="price-main" style={strikeStyle}>{formatBRL(prod.price_brl)}</span>
                         {offersCount > 1 && (
                           <span
                             style={{
@@ -170,11 +178,11 @@ export default function ProductsTable({
                     </div>
                   </td>
 
-                  <td>
+                  <td style={inactiveInfoStyle}>
                     {getPaymentBadges(prod.payment_methods)}
                   </td>
 
-                  <td>
+                  <td style={inactiveInfoStyle}>
                     {splitCount > 0 ? (
                       <span className="badge-split-configured">
                         <Share2 size={13} />
@@ -186,13 +194,36 @@ export default function ProductsTable({
                   </td>
 
                   <td>
-                    <span className={`status-pill ${prod.is_active ? 'active' : 'inactive'}`}>
+                    <span
+                      className={`status-pill ${prod.is_active ? 'active' : 'inactive'}`}
+                      style={isInactive ? { backgroundColor: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca', fontWeight: 700 } : undefined}
+                    >
                       {prod.is_active ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>
 
                   <td>
                     <div className="product-actions-group" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => onManageAppearance && onManageAppearance(prod)}
+                        className="secondary-action-btn"
+                        style={{
+                          padding: '6px 11px',
+                          fontSize: '12.5px',
+                          gap: '5px',
+                          backgroundColor: '#f5f3ff',
+                          borderColor: '#ddd6fe',
+                          color: '#6d28d9',
+                          fontWeight: 600,
+                        }}
+                        title="Editar Layout do Checkout (Vídeo, Áudio WhatsApp, Logo, Cores)"
+                        data-testid={`btn-edit-checkout-${prod.id}`}
+                      >
+                        <Palette size={13} color="#7c3aed" />
+                        <span>Editar Checkout</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => onManageOffers && onManageOffers(prod)}
@@ -228,6 +259,7 @@ export default function ProductsTable({
                         onManageWebhooks={onManageWebhooks}
                         onConfigureSplit={onConfigureSplit}
                         onManageABTest={onManageABTest}
+                        onManageSound={onManageSound}
                       />
 
                       <button
@@ -247,6 +279,16 @@ export default function ProductsTable({
           </tbody>
         </table>
       </div>
+      {pagination && (
+        <PaginationBar
+          currentPage={pagination.currentPage}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          onPageChange={pagination.onPageChange}
+          itemLabel="produtos"
+          testId="products-pagination-bar"
+        />
+      )}
     </div>
   );
 }

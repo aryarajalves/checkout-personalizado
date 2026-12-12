@@ -1,0 +1,83 @@
+/* --- Modal de Celebração de Conquista AuraPay --- */
+.celebration-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  backdrop-filter: blur(8px);
+  padding: 16px;
+}
+
+.celebration-modal {
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  border: 2px solid #facc15;
+  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.3), 0 0 35px rgba(234, 179, 8, 0.25);
+  border-radius: 20px;
+  padding: 38px 30px;
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.celebration-icon-huge {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #fef9c3;
+  border: 2.5px solid #facc15;
+  color: #ca8a04;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px auto;
+  box-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
+}
+
+.celebration-title {
+  font-size: 23px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+  letter-spacing: -0.02em;
+}
+
+.celebration-subtitle {
+  font-size: 14px;
+  color: #475569;
+  margin: 0 0 24px 0;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.celebration-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.celebration-close-btn {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1.5px solid #cbd5e1;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.celebration-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}

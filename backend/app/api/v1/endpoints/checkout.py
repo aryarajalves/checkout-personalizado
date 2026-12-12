@@ -45,7 +45,21 @@ def process_checkout_endpoint(
         from app.services.asaas_checkout_service import process_asaas_installment_checkout
         return process_asaas_installment_checkout(db, payload)
 
-    return checkout_service.process_checkout(db, payload, client_ip=client_ip)
+    if payload.payment_method in ["digital_wallet", "apple_pay", "google_pay"] or payload.wallet_type:
+        from app.services.wallet_payment_service import process_wallet_checkout
+        return process_wallet_checkout(db, payload, client_ip=client_ip)
+
+    res = checkout_service.process_checkout(db, payload, client_ip=client_ip)
+    if getattr(res, "status", None) == "paid":
+        try:
+            from app.services.enotas_service import EnotasService
+            from app.models.order import Order
+            order_obj = db.query(Order).filter(Order.id == res.order_id).first()
+            if order_obj:
+                EnotasService.schedule_invoice_for_order(db, order_obj)
+        except Exception as e:
+            logger.error(f"Erro ao agendar nota fiscal eNotas no checkout process: {e}")
+    return res
 
 
 @router.get("/orders/{order_id}/status", response_model=OrderStatusResponse)

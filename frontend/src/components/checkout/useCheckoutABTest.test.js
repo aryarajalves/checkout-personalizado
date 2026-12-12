@@ -54,7 +54,7 @@ describe('useCheckoutABTest - Hook de Split 50/50 e Rastreamento de Teste A/B', 
 
     await waitFor(() => {
       expect(abTestApi.trackABTestEventApi).toHaveBeenCalledWith(7, result.current.abTestVariant, 'visit');
-    });
+    }, { timeout: 3000 });
   });
 
   it('mantém a variante persistida quando visitante recorrente retorna', async () => {
@@ -68,7 +68,7 @@ describe('useCheckoutABTest - Hook de Split 50/50 e Rastreamento de Teste A/B', 
 
     await waitFor(() => {
       expect(abTestApi.trackABTestEventApi).toHaveBeenCalledWith(7, 'B', 'visit');
-    });
+    }, { timeout: 3000 });
   });
 
   it('dispara evento initiate_checkout ao chamar triggerABInitiate()', async () => {

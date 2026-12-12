@@ -117,3 +117,11 @@ class TrackAffiliateClickResponse(BaseModel):
     ref_code: str
     product_id: Optional[int] = None
     commission_percent: Optional[float] = None
+
+
+class PaginatedAffiliateResponse(BaseModel):
+    items: List[AffiliateResponse]
+    total: int
+    page: int
+    limit: int
+    total_pages: int

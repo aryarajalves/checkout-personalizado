@@ -97,4 +97,39 @@ describe('ImageUploadInput Component', () => {
 
     expect(clickSpy).toHaveBeenCalled();
   });
+
+  it('envia Authorization header com o token do localStorage ao fazer upload', async () => {
+    localStorage.setItem('auth_token', 'test-token-123');
+    const handleChange = vi.fn();
+
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ url: '/static/uploads/minha-capa.png' }),
+    });
+
+    render(
+      <ImageUploadInput
+        label="Capa do Produto"
+        value=""
+        onChange={handleChange}
+        testId="input-cover-test"
+      />
+    );
+
+    const fileInput = screen.getByTestId('input-cover-test-file-input');
+    const file = new File(['image-content'], 'capa.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith('/api/v1/uploads', expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer test-token-123',
+        }),
+      }));
+      expect(handleChange).toHaveBeenCalledWith('/static/uploads/minha-capa.png');
+    });
+
+    localStorage.removeItem('auth_token');
+  });
 });

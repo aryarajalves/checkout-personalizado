@@ -83,10 +83,10 @@ export async function updateAbandonedCartApi(cartId, data) {
   return res.json();
 }
 
-export async function fetchPendingPixApi({ productId, status = 'pending', search, limit = 50, offset = 0 } = {}) {
+export async function fetchPendingPixApi({ productId, status = 'pending', search, limit = 20, offset = 0 } = {}) {
   const params = new URLSearchParams();
   if (productId) params.append('product_id', productId);
-  if (status && status !== 'all') params.append('status', status);
+  if (status) params.append('status', status);
   if (search) params.append('search', search);
   params.append('limit', limit);
   params.append('offset', offset);
@@ -98,7 +98,13 @@ export async function fetchPendingPixApi({ productId, status = 'pending', search
     const error = await res.json().catch(() => ({}));
     throw new Error(error.detail || 'Falha ao carregar pedidos Pix pendentes.');
   }
-  return res.json();
+
+  const totalHeader = res.headers && typeof res.headers.get === 'function'
+    ? res.headers.get('X-Total-Count')
+    : null;
+  const items = await res.json();
+  const total = totalHeader !== null ? parseInt(totalHeader, 10) : (Array.isArray(items) ? items.length : 0);
+  return { items, total };
 }
 
 export async function resendAbandonedWebhookApi(cartId) {
@@ -122,6 +128,31 @@ export async function captureLeadApi(payload) {
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     throw new Error(error.detail || 'Falha ao capturar lead.');
+  }
+  return res.json();
+}
+
+export async function deletePixOrderApi(orderId) {
+  const res = await fetch(`/api/v1/sales/orders/${orderId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.detail || 'Falha ao excluir pedido Pix.');
+  }
+  return res.json();
+}
+
+export async function bulkDeletePixOrdersApi(orderIds) {
+  const res = await fetch('/api/v1/sales/orders/bulk-delete', {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ order_ids: orderIds }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.detail || 'Falha ao excluir pedidos Pix em massa.');
   }
   return res.json();
 }

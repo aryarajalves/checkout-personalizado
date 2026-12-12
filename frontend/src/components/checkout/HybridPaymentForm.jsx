@@ -79,6 +79,17 @@ export default function HybridPaymentForm({
     }
   };
 
+  const part1Amount = paymentMethod === 'hybrid_pix_card' ? pixAmount : cardAmount;
+  const part1Percent = totalPriceBrl > 0
+    ? Math.min(99, Math.max(1, Math.round((part1Amount / totalPriceBrl) * 100)))
+    : 50;
+  const part2Percent = 100 - part1Percent;
+
+  const handlePercentSliderChange = (e) => {
+    const pct = Math.min(99, Math.max(1, parseInt(e.target.value, 10) || 50));
+    applyPresetRatio(pct / 100);
+  };
+
   const updateCard1Field = (field, value) => {
     onHybridChange({
       ...hybridData,
@@ -148,6 +159,42 @@ export default function HybridPaymentForm({
           >
             {paymentMethod === 'hybrid_pix_card' ? '20% Pix / 80% Cartão' : '20% / 80%'}
           </button>
+        </div>
+
+        {/* Slider livre de porcentagem escolhido pelo cliente */}
+        <div style={{ margin: '12px 0 14px', padding: '10px 12px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', marginBottom: '6px' }}>
+            <span>
+              {paymentMethod === 'hybrid_pix_card'
+                ? `${part1Percent}% Pix`
+                : `${part1Percent}% no Cartão 1`}
+            </span>
+            <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 500 }}>
+              Arraste para escolher a porcentagem exata
+            </span>
+            <span>
+              {paymentMethod === 'hybrid_pix_card'
+                ? `${part2Percent}% Cartão`
+                : `${part2Percent}% no Cartão 2`}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="1"
+            max="99"
+            step="1"
+            value={part1Percent}
+            onChange={handlePercentSliderChange}
+            data-testid="slider-hybrid-split-percent"
+            style={{
+              width: '100%',
+              height: '6px',
+              accentColor: '#0284c7',
+              cursor: 'pointer',
+              margin: 0,
+              padding: 0,
+            }}
+          />
         </div>
 
         <div className="hybrid-amounts-grid">

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { CreditCard, Eye, EyeOff, CheckCircle2, AlertTriangle, RefreshCw, Send, Coins, FileText } from 'lucide-react';
+import GatewayWebhookBox from './GatewayWebhookBox';
+import GatewayEnvSelector from './GatewayEnvSelector';
 
 export default function GatewayCards({
   gateways,
@@ -122,27 +124,11 @@ export default function GatewayCards({
           </div>
         </div>
 
-        <div className="gateway-env-selector">
-          <span className="env-label">Ambiente:</span>
-          <div className="env-toggle-group">
-            <button
-              type="button"
-              className={`env-btn ${getEnv('pagarme') === 'sandbox' ? 'active' : ''}`}
-              onClick={() => handleChange('pagarme', 'environment', 'sandbox')}
-              data-testid="env-pagarme-sandbox"
-            >
-              Sandbox (Testes)
-            </button>
-            <button
-              type="button"
-              className={`env-btn ${getEnv('pagarme') === 'production' ? 'active' : ''}`}
-              onClick={() => handleChange('pagarme', 'environment', 'production')}
-              data-testid="env-pagarme-production"
-            >
-              Produção
-            </button>
-          </div>
-        </div>
+        <GatewayEnvSelector
+          gatewayName="pagarme"
+          environment={getEnv('pagarme')}
+          onChangeEnv={(env) => handleChange('pagarme', 'environment', env)}
+        />
 
         <div className="gateway-fields">
           <div className="form-group">
@@ -181,15 +167,33 @@ export default function GatewayCards({
 
           <div className="form-group">
             <label>Segredo de Webhook (Webhook Secret)</label>
-            <input
-              type="password"
-              className="form-input"
-              placeholder="whsec_..."
-              value={getValue('pagarme', 'webhook_secret')}
-              onChange={(e) => handleChange('pagarme', 'webhook_secret', e.target.value)}
-              data-testid="input-pagarme-webhook"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showKeys['pagarme_webhook'] ? 'text' : 'password'}
+                className="form-input"
+                placeholder="whsec_..."
+                value={getValue('pagarme', 'webhook_secret')}
+                onChange={(e) => handleChange('pagarme', 'webhook_secret', e.target.value)}
+                data-testid="input-pagarme-webhook"
+              />
+              <button
+                type="button"
+                className="toggle-visibility-btn"
+                onClick={() => toggleShowKey('pagarme_webhook')}
+                title="Mostrar/Ocultar"
+                data-testid="toggle-pagarme-webhook"
+              >
+                {showKeys['pagarme_webhook'] ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
+
+          <GatewayWebhookBox
+            gatewayName="pagarme"
+            path="/api/v1/webhooks/pagarme"
+            label="URL do Webhook Pagar.me"
+            tip="Cadastre na Dash Pagar.me em Configurações > Webhooks (Eventos: order.paid, charge.paid, refund, chargeback)."
+          />
         </div>
 
         <div className="gateway-card-actions">
@@ -244,27 +248,11 @@ export default function GatewayCards({
           </div>
         </div>
 
-        <div className="gateway-env-selector">
-          <span className="env-label">Ambiente:</span>
-          <div className="env-toggle-group">
-            <button
-              type="button"
-              className={`env-btn ${getEnv('nowpayments') === 'sandbox' ? 'active' : ''}`}
-              onClick={() => handleChange('nowpayments', 'environment', 'sandbox')}
-              data-testid="env-nowpayments-sandbox"
-            >
-              Sandbox (Testes)
-            </button>
-            <button
-              type="button"
-              className={`env-btn ${getEnv('nowpayments') === 'production' ? 'active' : ''}`}
-              onClick={() => handleChange('nowpayments', 'environment', 'production')}
-              data-testid="env-nowpayments-production"
-            >
-              Produção
-            </button>
-          </div>
-        </div>
+        <GatewayEnvSelector
+          gatewayName="nowpayments"
+          environment={getEnv('nowpayments')}
+          onChangeEnv={(env) => handleChange('nowpayments', 'environment', env)}
+        />
 
         <div className="gateway-fields">
           <div className="form-group">
@@ -291,15 +279,33 @@ export default function GatewayCards({
 
           <div className="form-group">
             <label>Chave Secreta de IPN / Webhook</label>
-            <input
-              type="password"
-              className="form-input"
-              placeholder="IPN Secret Key"
-              value={getValue('nowpayments', 'webhook_secret')}
-              onChange={(e) => handleChange('nowpayments', 'webhook_secret', e.target.value)}
-              data-testid="input-nowpayments-webhook"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showKeys['nowp_webhook'] ? 'text' : 'password'}
+                className="form-input"
+                placeholder="IPN Secret Key"
+                value={getValue('nowpayments', 'webhook_secret')}
+                onChange={(e) => handleChange('nowpayments', 'webhook_secret', e.target.value)}
+                data-testid="input-nowpayments-webhook"
+              />
+              <button
+                type="button"
+                className="toggle-visibility-btn"
+                onClick={() => toggleShowKey('nowp_webhook')}
+                title="Mostrar/Ocultar"
+                data-testid="toggle-nowpayments-webhook"
+              >
+                {showKeys['nowp_webhook'] ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
+
+          <GatewayWebhookBox
+            gatewayName="nowpayments"
+            path="/api/v1/webhooks/nowpayments"
+            label="URL do IPN / Webhook NOWPayments"
+            tip="Cadastre na NOWPayments em Store Settings > Instant Payment Notifications (IPN)."
+          />
         </div>
 
         <div className="gateway-card-actions">
@@ -339,14 +345,14 @@ export default function GatewayCards({
           </div>
 
           <div className="gateway-switch-box">
-            <label className="switch-label">
+            <label className="toggle-switch">
               <input
                 type="checkbox"
                 checked={getBoolean('asaas', 'is_active', false)}
                 onChange={(e) => handleChange('asaas', 'is_active', e.target.checked)}
                 data-testid="toggle-asaas"
               />
-              <span className="switch-slider"></span>
+              <span className="toggle-slider"></span>
             </label>
             <span className={`status-indicator ${getBoolean('asaas', 'is_active') ? 'active' : 'inactive'}`}>
               {getBoolean('asaas', 'is_active') ? 'Ativo' : 'Inativo'}
@@ -354,27 +360,12 @@ export default function GatewayCards({
           </div>
         </div>
 
-        <div className="gateway-env-selector">
-          <span className="env-label">Ambiente:</span>
-          <div className="env-pill-group">
-            <button
-              type="button"
-              className={`env-btn ${getEnv('asaas') === 'sandbox' ? 'active' : ''}`}
-              onClick={() => handleChange('asaas', 'environment', 'sandbox')}
-              data-testid="env-asaas-sandbox"
-            >
-              Sandbox (Testes)
-            </button>
-            <button
-              type="button"
-              className={`env-btn ${getEnv('asaas') === 'production' ? 'active' : ''}`}
-              onClick={() => handleChange('asaas', 'environment', 'production')}
-              data-testid="env-asaas-production"
-            >
-              Produção
-            </button>
-          </div>
-        </div>
+        <GatewayEnvSelector
+          gatewayName="asaas"
+          environment={getEnv('asaas')}
+          onChangeEnv={(env) => handleChange('asaas', 'environment', env)}
+          groupClassName="env-pill-group"
+        />
 
         <div className="gateway-fields">
           <div className="form-group">
@@ -401,15 +392,33 @@ export default function GatewayCards({
 
           <div className="form-group">
             <label>Token de Autenticação do Webhook</label>
-            <input
-              type="password"
-              className="form-input"
-              placeholder="Token de verificação do Webhook Asaas"
-              value={getValue('asaas', 'webhook_secret')}
-              onChange={(e) => handleChange('asaas', 'webhook_secret', e.target.value)}
-              data-testid="input-asaas-webhook"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showKeys['asaas_webhook'] ? 'text' : 'password'}
+                className="form-input"
+                placeholder="Token de verificação do Webhook Asaas"
+                value={getValue('asaas', 'webhook_secret')}
+                onChange={(e) => handleChange('asaas', 'webhook_secret', e.target.value)}
+                data-testid="input-asaas-webhook"
+              />
+              <button
+                type="button"
+                className="toggle-visibility-btn"
+                onClick={() => toggleShowKey('asaas_webhook')}
+                title="Mostrar/Ocultar"
+                data-testid="toggle-asaas-webhook"
+              >
+                {showKeys['asaas_webhook'] ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
+
+          <GatewayWebhookBox
+            gatewayName="asaas"
+            path="/api/v1/webhooks/asaas"
+            label="URL do Webhook Asaas"
+            tip="Cadastre no Asaas em Menu > Configurações > Integrações > Webhooks (Cobranças: Pagamento recebido, confirmado e vencido)."
+          />
         </div>
 
         <div className="gateway-card-actions">

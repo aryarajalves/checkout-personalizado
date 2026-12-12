@@ -135,6 +135,8 @@ def create_proposal(
         custom_card_amount_brl=data.custom_card_amount_brl,
         max_installments=data.max_installments or 12,
         closer_name=data.closer_name.strip() if data.closer_name else None,
+        consultant_whatsapp=data.consultant_whatsapp.strip() if data.consultant_whatsapp else None,
+        fallback_offer_url=data.fallback_offer_url.strip() if data.fallback_offer_url else None,
         notes=data.notes.strip() if data.notes else None,
         status="active",
         expires_at=expires_at,
@@ -241,6 +243,10 @@ def update_proposal(
         proposal.customer_cpf = data.customer_cpf.strip() if data.customer_cpf else None
     if data.closer_name is not None:
         proposal.closer_name = data.closer_name.strip() if data.closer_name else None
+    if data.consultant_whatsapp is not None:
+        proposal.consultant_whatsapp = data.consultant_whatsapp.strip() if data.consultant_whatsapp else None
+    if data.fallback_offer_url is not None:
+        proposal.fallback_offer_url = data.fallback_offer_url.strip() if data.fallback_offer_url else None
     if data.notes is not None:
         proposal.notes = data.notes.strip() if data.notes else None
     if data.max_installments is not None:
@@ -362,6 +368,8 @@ def get_public_proposal(db: Session, code: str) -> ProposalPublicResponse:
         custom_pix_amount_brl=proposal.custom_pix_amount_brl,
         custom_card_amount_brl=proposal.custom_card_amount_brl,
         max_installments=proposal.max_installments,
+        consultant_whatsapp=getattr(proposal, "consultant_whatsapp", None),
+        fallback_offer_url=getattr(proposal, "fallback_offer_url", None),
         status=current_status,
         expires_at=proposal.expires_at,
         is_expired=is_expired or current_status != "active",

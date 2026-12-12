@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Package, Plus, Search, RefreshCw } from 'lucide-react';
 import {
   useProductManagement,
@@ -15,6 +15,7 @@ import {
   ProductConversionModal,
   ProductDomainModal,
   ProductABTestModal,
+  ProductSoundModal,
 } from './product-management';
 import { useToast } from '../context/ToastContext';
 
@@ -50,9 +51,13 @@ export default function ProductManagement({ currentUser }) {
     setIsDeleteModalOpen,
     setIsOffersModalOpen,
     refreshProducts,
+    page,
+    pageSize,
+    totalItems,
+    setPage,
+    searchTerm,
+    setSearchTerm,
   } = useProductManagement();
-
-  const [searchTerm, setSearchTerm] = useState('');
   const [isWebhooksModalOpen, setIsWebhooksModalOpen] = useState(false);
   const [selectedWebhooksProduct, setSelectedWebhooksProduct] = useState(null);
 
@@ -76,6 +81,9 @@ export default function ProductManagement({ currentUser }) {
 
   const [isABTestModalOpen, setIsABTestModalOpen] = useState(false);
   const [selectedABTestProduct, setSelectedABTestProduct] = useState(null);
+
+  const [isSoundModalOpen, setIsSoundModalOpen] = useState(false);
+  const [selectedSoundProduct, setSelectedSoundProduct] = useState(null);
 
   const toastContext = useToast();
   const [toastFeedback, setToastFeedback] = useState(null);
@@ -133,17 +141,10 @@ export default function ProductManagement({ currentUser }) {
     setIsABTestModalOpen(true);
   };
 
-  const filteredProducts = useMemo(() => {
-    if (!searchTerm.trim()) return products;
-    const term = searchTerm.toLowerCase();
-    return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(term) ||
-        p.slug.toLowerCase().includes(term) ||
-        (p.description && p.description.toLowerCase().includes(term)) ||
-        (p.offers && p.offers.some((o) => o.name.toLowerCase().includes(term) || o.slug.toLowerCase().includes(term)))
-    );
-  }, [products, searchTerm]);
+  const handleOpenSound = (product) => {
+    setSelectedSoundProduct(product);
+    setIsSoundModalOpen(true);
+  };
 
   return (
     <div className="product-management-container" data-testid="product-management-page">
@@ -195,7 +196,7 @@ export default function ProductManagement({ currentUser }) {
 
       {/* Tabela de Produtos */}
       <ProductsTable
-        products={filteredProducts}
+        products={products}
         loading={loading}
         copiedSlug={copiedSlug}
         onCopyLink={handleCopyLink}
@@ -210,8 +211,10 @@ export default function ProductManagement({ currentUser }) {
         onManageConversion={handleOpenConversion}
         onManageDomain={handleOpenDomain}
         onManageABTest={handleOpenABTest}
+        onManageSound={handleOpenSound}
         onDelete={handleOpenDelete}
         onNewProduct={handleOpenCreate}
+        pagination={{ currentPage: page, pageSize, totalItems, onPageChange: setPage }}
       />
 
       {/* Notificação Toast Fallback (caso fora do ToastProvider) */}
@@ -351,6 +354,17 @@ export default function ProductManagement({ currentUser }) {
         loading={actionLoading}
         onSave={handleSaveSplit}
         onCancel={() => setIsSplitModalOpen(false)}
+      />
+
+      {/* Modal de Configuração de Som de Venda e Upload MP3 */}
+      <ProductSoundModal
+        isOpen={isSoundModalOpen}
+        product={selectedSoundProduct}
+        onClose={() => {
+          setIsSoundModalOpen(false);
+          refreshProducts();
+        }}
+        onSoundUpdated={() => refreshProducts()}
       />
 
       {/* Modal de Confirmação de Exclusão */}

@@ -349,3 +349,45 @@ def test_delete_order_and_bulk_delete_api():
     db3 = TestingSessionLocal()
     assert db3.query(Order).filter(Order.id.in_([order_id_2, order_id_3])).count() == 0
     db3.close()
+
+
+def test_recent_paid_sales_service_and_api():
+    from app.services.sales_report_service import get_recent_paid_sales
+    headers = get_auth_headers()
+    db = TestingSessionLocal()
+    product, orders = create_sample_orders(db)
+    
+    # Garantir que temos pedidos pagos conhecidos
+    paid_order_1 = orders[0] # status='paid', id conhecido
+    paid_order_2 = orders[1] # status='paid'
+    
+    # 1. Sem since_id, deve inicializar o cursor e retornar lista vazia de vendas
+    init_data = get_recent_paid_sales(db, since_id=None)
+    assert "max_id" in init_data
+    assert init_data["max_id"] >= max(paid_order_1.id, paid_order_2.id)
+    assert init_data["sales"] == []
+
+    # 2. Com since_id anterior ao pedido pago 1, deve retornar os pedidos pagos mais recentes
+    min_id = min(paid_order_1.id, paid_order_2.id) - 1
+    recent_data = get_recent_paid_sales(db, since_id=min_id, limit=10)
+    assert len(recent_data["sales"]) >= 2
+    sale_ids = [s["id"] for s in recent_data["sales"]]
+    assert paid_order_1.id in sale_ids
+    assert paid_order_2.id in sale_ids
+
+    # 3. Teste via API GET /api/v1/sales/recent-paid
+    res_init = client.get("/api/v1/sales/recent-paid", headers=headers)
+    assert res_init.status_code == 200
+    json_init = res_init.json()
+    assert json_init["sales"] == []
+    assert json_init["max_id"] >= 0
+
+    res_with_since = client.get(f"/api/v1/sales/recent-paid?since_id={min_id}", headers=headers)
+    assert res_with_since.status_code == 200
+    json_since = res_with_since.json()
+    assert len(json_since["sales"]) >= 2
+    assert "amount_brl" in json_since["sales"][0]
+    assert "product_name" in json_since["sales"][0]
+    assert "sales_sound" in json_since["sales"][0]
+    db.close()
+

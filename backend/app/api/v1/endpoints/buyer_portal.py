@@ -3,7 +3,8 @@ Endpoints da Central Rápida do Comprador (/minhas-compras).
 Permite autoatendimento do aluno/comprador sem atrito de senhas complexas (via OTP).
 """
 from typing import List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Request
+from app.core.rate_limit import check_otp_rate_limit
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -45,10 +46,15 @@ def get_current_buyer(authorization: str = Header(None)) -> Dict[str, Any]:
 
 
 @router.post("/request-code", response_model=BuyerRequestCodeResponse)
-def request_access_code_endpoint(data: BuyerRequestCode, db: Session = Depends(get_db)):
+def request_access_code_endpoint(data: BuyerRequestCode, request: Request, db: Session = Depends(get_db)):
     """
-    Solicita um código de verificação OTP (6 dígitos) enviado ao e-mail do comprador.
+    Solicita um código de verificação OTP (6 dígitos) enviado ao e-mail do comprador com proteção de rate limit.
     """
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        client_ip = forwarded.split(",")[0].strip()
+    check_otp_rate_limit(client_ip, data.email)
     return buyer_portal_service.request_access_code(db, email=data.email, cpf=data.cpf)
 
 

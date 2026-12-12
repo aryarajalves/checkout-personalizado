@@ -25,8 +25,15 @@ export default function ImageUploadInput({
     formData.append('file', file);
 
     try {
+      const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
+      const headers = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const res = await fetch('/api/v1/uploads', {
         method: 'POST',
+        headers,
         body: formData,
       });
 

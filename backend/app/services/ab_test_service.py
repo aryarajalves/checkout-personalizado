@@ -5,6 +5,7 @@ from app.models.ab_test import ABTest
 from app.models.product import Product, ProductOffer
 from app.schemas.ab_test import ABTestCreate, ABTestUpdate, ABTestResponse, ABTestPublicInfo
 from app.core.logger import logger
+from app.core.cache import invalidate_product_cache
 
 
 def _build_ab_test_response(test: ABTest) -> ABTestResponse:
@@ -27,22 +28,32 @@ def _build_ab_test_response(test: ABTest) -> ABTestResponse:
         name=test.name,
         variant_a_offer_id=test.variant_a_offer_id,
         variant_b_offer_id=test.variant_b_offer_id,
+        offer_a_id=test.variant_a_offer_id,
+        offer_b_id=test.variant_b_offer_id,
         variant_a_offer_name=offer_a.name if offer_a else None,
         variant_b_offer_name=offer_b.name if offer_b else None,
+        offer_a_name=offer_a.name if offer_a else None,
+        offer_b_name=offer_b.name if offer_b else None,
         variant_a_price_brl=offer_a.price_brl if offer_a else None,
         variant_b_price_brl=offer_b.price_brl if offer_b else None,
+        offer_a_price_brl=offer_a.price_brl if offer_a else None,
+        offer_b_price_brl=offer_b.price_brl if offer_b else None,
         variant_a_slug=offer_a.slug if offer_a else None,
         variant_b_slug=offer_b.slug if offer_b else None,
         is_active=test.is_active,
         split_ratio=test.split_ratio,
         visits_a=test.visits_a,
         visits_b=test.visits_b,
+        visitors_a=test.visits_a,
+        visitors_b=test.visits_b,
         initiates_a=test.initiates_a,
         initiates_b=test.initiates_b,
         conversions_a=test.conversions_a,
         conversions_b=test.conversions_b,
         revenue_brl_a=round(test.revenue_brl_a, 2),
         revenue_brl_b=round(test.revenue_brl_b, 2),
+        revenue_a_brl=round(test.revenue_brl_a, 2),
+        revenue_b_brl=round(test.revenue_brl_b, 2),
         conversion_rate_a=rate_a,
         conversion_rate_b=rate_b,
         winning_variant=winning,
@@ -133,6 +144,10 @@ def create_product_ab_test(db: Session, product_id: int, data: ABTestCreate) -> 
     db.commit()
     db.refresh(test)
 
+    prod = db.query(Product).filter(Product.id == product_id).first()
+    if prod:
+        invalidate_product_cache(slug=prod.slug, domain=prod.custom_domain)
+
     logger.info(f"Teste A/B '{test.name}' (ID {test.id}) criado para o produto ID {product_id}.")
     return _build_ab_test_response(test)
 
@@ -155,6 +170,9 @@ def update_ab_test(db: Session, test_id: int, data: ABTestUpdate) -> ABTestRespo
 
     db.commit()
     db.refresh(test)
+    prod = db.query(Product).filter(Product.id == test.product_id).first()
+    if prod:
+        invalidate_product_cache(slug=prod.slug, domain=prod.custom_domain)
     logger.info(f"Teste A/B ID {test_id} atualizado com sucesso.")
     return _build_ab_test_response(test)
 
@@ -167,8 +185,16 @@ def delete_ab_test(db: Session, test_id: int) -> dict:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Teste A/B ID {test_id} não encontrado."
         )
+    prod = db.query(Product).filter(Product.id == test.product_id).first()
+    slug_to_clean = prod.slug if prod else None
+    domain_to_clean = prod.custom_domain if prod else None
+
     db.delete(test)
     db.commit()
+
+    if slug_to_clean:
+        invalidate_product_cache(slug=slug_to_clean, domain=domain_to_clean)
+
     logger.info(f"Teste A/B ID {test_id} excluído com sucesso.")
     return {"message": "Teste A/B excluído com sucesso."}
 

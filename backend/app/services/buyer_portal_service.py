@@ -81,8 +81,7 @@ def request_access_code(db: Session, email: str, cpf: Optional[str] = None) -> D
     return {
         "message": f"Código de verificação enviado com sucesso para {norm_email}.",
         "email": norm_email,
-        "expires_in_minutes": 15,
-        "dev_code": code # Facilita testes e fluxo automático
+        "expires_in_minutes": 15
     }
 
 

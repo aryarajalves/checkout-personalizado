@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Share2, Plus, Trash2, X, Check, AlertCircle, AlertTriangle, Calendar, Calculator } from 'lucide-react';
 import ProductSplitSimulatorModal from './ProductSplitSimulatorModal';
+import ConfirmDeleteSplitPartnerModal from './ConfirmDeleteSplitPartnerModal';
 
 export default function ProductSplitModal({
   isOpen,
@@ -13,6 +14,7 @@ export default function ProductSplitModal({
   const [rules, setRules] = useState([]);
   const [duplicateError, setDuplicateError] = useState('');
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
+  const [partnerToDelete, setPartnerToDelete] = useState(null);
 
   useEffect(() => {
     if (product && product.split_rules) {
@@ -28,6 +30,7 @@ export default function ProductSplitModal({
       setRules([]);
     }
     setDuplicateError('');
+    setPartnerToDelete(null);
   }, [product, isOpen]);
 
   if (!isOpen || !product) return null;
@@ -60,6 +63,17 @@ export default function ProductSplitModal({
   const handleRemoveRule = (index) => {
     setRules((prev) => prev.filter((_, i) => i !== index));
     setDuplicateError('');
+  };
+
+  const handleConfirmDeletePartner = () => {
+    if (partnerToDelete !== null) {
+      handleRemoveRule(partnerToDelete.index);
+      setPartnerToDelete(null);
+    }
+  };
+
+  const handleCancelDeletePartner = () => {
+    setPartnerToDelete(null);
   };
 
   const handleChangeRecipient = (index, recipientId) => {
@@ -400,7 +414,14 @@ export default function ProductSplitModal({
 
                         <button
                           type="button"
-                          onClick={() => handleRemoveRule(idx)}
+                          onClick={() => {
+                            const recipientObj = availableRecipients.find((r) => r.id === rule.recipient_id);
+                            setPartnerToDelete({
+                              index: idx,
+                              partnerName: recipientObj?.name || 'Sócio',
+                              percentage: rule.percentage,
+                            });
+                          }}
                           className="action-delete-btn"
                           title="Remover sócio deste split"
                           data-testid={`remove-split-rule-${idx}`}
@@ -444,6 +465,15 @@ export default function ProductSplitModal({
         isOpen={isSimulatorOpen}
         product={product}
         onClose={() => setIsSimulatorOpen(false)}
+      />
+
+      <ConfirmDeleteSplitPartnerModal
+        isOpen={Boolean(partnerToDelete)}
+        partnerName={partnerToDelete?.partnerName}
+        percentage={partnerToDelete?.percentage}
+        productName={product?.name}
+        onConfirm={handleConfirmDeletePartner}
+        onCancel={handleCancelDeletePartner}
       />
     </div>
   );

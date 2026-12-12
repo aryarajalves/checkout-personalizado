@@ -10,13 +10,30 @@ function getAuthHeaders() {
   };
 }
 
+function extractErrorMessage(error, defaultMsg) {
+  if (!error) return defaultMsg;
+  if (typeof error.detail === 'string') return error.detail;
+  if (Array.isArray(error.detail)) {
+    return error.detail
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        const field = item.loc && item.loc.length ? item.loc[item.loc.length - 1] : '';
+        return field ? `${field}: ${item.msg}` : item.msg;
+      })
+      .filter(Boolean)
+      .join(' | ') || defaultMsg;
+  }
+  if (typeof error.message === 'string') return error.message;
+  return defaultMsg;
+}
+
 export async function fetchProductABTestApi(productId) {
   const res = await fetch(`/api/v1/ab-tests/product/${productId}`, {
     headers: getAuthHeaders(),
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
-    throw new Error(error.detail || 'Falha ao buscar teste A/B do produto.');
+    throw new Error(extractErrorMessage(error, 'Falha ao buscar teste A/B do produto.'));
   }
   return res.json();
 }
@@ -29,7 +46,7 @@ export async function createProductABTestApi(productId, payload) {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
-    throw new Error(error.detail || 'Falha ao criar teste A/B.');
+    throw new Error(extractErrorMessage(error, 'Falha ao criar teste A/B.'));
   }
   return res.json();
 }
@@ -42,7 +59,7 @@ export async function updateABTestApi(testId, payload) {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
-    throw new Error(error.detail || 'Falha ao atualizar teste A/B.');
+    throw new Error(extractErrorMessage(error, 'Falha ao atualizar teste A/B.'));
   }
   return res.json();
 }
@@ -54,7 +71,7 @@ export async function deleteABTestApi(testId) {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
-    throw new Error(error.detail || 'Falha ao excluir teste A/B.');
+    throw new Error(extractErrorMessage(error, 'Falha ao excluir teste A/B.'));
   }
   return res.json();
 }

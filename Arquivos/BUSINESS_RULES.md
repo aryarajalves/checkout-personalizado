@@ -64,13 +64,14 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
 - **Eventos Oficiais Suportados:**
   1. `order.approved`: Compra Aprovada (Pix, Cripto ou Cartão liquidado com sucesso).
   2. `order.waiting_payment`: Pix Gerado (Aguardando pagamento pelo comprador).
-  3. `order.refunded`: Reembolso / Estorno de Pagamento.
-  4. `order.chargeback`: Chargeback / Contestação de compra.
-  5. `order.card_declined`: Cartão Recusado / Falha no processamento do cartão.
-  6. `order.expired`: Pix Expirado / Tempo limite esgotado sem pagamento.
+  3. `order.bank_slip_generated`: Boleto Gerado (Boleto bancário emitido aguardando compensação/liquidação).
+  4. `order.refunded`: Reembolso / Estorno de Pagamento.
+  5. `order.chargeback`: Chargeback / Contestação de compra.
+  6. `order.card_declined`: Cartão Recusado / Falha no processamento do cartão.
+  7. `order.expired`: Pix Expirado / Tempo limite esgotado sem pagamento.
 - **Formato do Payload (Opção C):** JSON unificado com dados do cliente (nome, e-mail, telefone, CPF), pedido (código, valor, método, status), produto (id, nome, slug) e regras de split aplicadas.
-  - O campo raiz `"event"` contém o mesmo nome do status amigável em português (ex: `"Compra Aprovada"`, `"Pix Gerado"`, `"Reembolso"`, `"Chargeback"`, `"Cartão Recusado"`, `"Pix Expirado"`), correspondendo exatamente a `order.status`.
-  - O campo `"event_raw"` mantém a chave técnica em inglês (ex: `"order.approved"`, `"order.waiting_payment"`) para retrocompatibilidade.
+  - O campo raiz `"event"` contém o mesmo nome do status amigável em português (ex: `"Compra Aprovada"`, `"Pix Gerado"`, `"Boleto Gerado"`, `"Reembolso"`, `"Chargeback"`, `"Cartão Recusado"`, `"Pix Expirado"`), correspondendo exatamente a `order.status`.
+  - O campo `"event_raw"` mantém a chave técnica em inglês (ex: `"order.approved"`, `"order.waiting_payment"`, `"order.bank_slip_generated"`) para retrocompatibilidade.
   - No objeto `"customer"`, o telefone é enviado de forma enriquecida para automações (WhatsApp/n8n/Z-API):
     - `"phone"`: número completo no formato internacional com `+` e DDI (ex: `"+5511999999999"`).
     - `"phone_formatted"`: número legível com DDI e máscara (ex: `"+55 (11) 99999-9999"`).
@@ -136,7 +137,9 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
 
 ## 11. Sistema de Afiliados
 - **Identificação do Afiliado:** Link com parâmetro `?ref=CODIGO_AFILIADO` rastreado e armazenado no navegador (localStorage/cookie) para atribuição segura.
-- **Comissão:** Percentual configurado por produto repassado ao afiliado em caso de venda confirmada.
+- **Comissão e Slider Interativo (0% a 100%):**
+  - Tanto na comissão padrão do afiliado quanto na **comissão específica por produto**, a interface disponibiliza uma barra deslizante interativa (*range slider*) de 0% a 100% sincronizada em tempo real com o input numérico.
+  - Ao vincular um produto específico ao parceiro, o slider inicia por padrão herdando a taxa base do afiliado (ex: 20%), permitindo ao produtor ajustar livremente entre 0% e 100% ou clicar no atalho *"Restaurar padrão"* para retornar à taxa padrão global.
 - **Divisão Financeira:** A comissão do afiliado é deduzida e liquidada automaticamente através do split de pagamentos (Pagar.me / carteira Cripto) ou registrada como saldo a pagar.
 
 ---
@@ -149,7 +152,8 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
 - **Painel Administrativo (`/recovery`):** Visão centralizada com métricas consolidadas (Total de Abandonos, Total Recuperado, Taxa de Recuperação %, Total Pix Gerado, Pix Pendentes e Valor Pendente em R$) e alternância entre as abas de Carrinhos Abandonados e Pix Gerados/Pendentes.
 - **Paginação de Carrinhos Abandonados:** Exibição configurada com **20 itens por página** (`pageSize = 20`), permitindo navegação fluida através de botões "Anterior", "Próxima" e indicador detalhado (*"Mostrando X a Y de Z carrinhos (20 por página)"*). O backend retorna o total de registros através do cabeçalho `X-Total-Count`.
 - **Seleção e Exclusão em Massa de Carrinhos:** Checkbox no cabeçalho da tabela para marcar/desmarcar todos os carrinhos da página atual e checkboxes individuais por linha. Barra contextual de ações no topo com contador de itens marcados, botão de desmarcar todos e botão de exclusão múltipla com confirmação via modal seguro com backdrop e fechamento apenas por botão.
-- **Exclusão Manual Individual:** Botão de lixeira na coluna de ações para cada carrinho, com confirmação prévia em modal centralizado para prevenir exclusões acidentais.
+- **Seleção e Exclusão Individual e em Massa de Pedidos Pix:** Na aba de Pix Gerados / Pendentes, cada linha possui checkbox de seleção individual e o cabeçalho conta com checkbox mestre para selecionar todos os itens da tabela. Ao selecionar 1 ou mais pedidos, uma barra contextual de ações no topo é exibida permitindo desmarcar todos ou excluir os pedidos selecionados em lote. Cada linha também conta com o botão de lixeira para exclusão individual. Toda exclusão abre modal centralizado de confirmação com backdrop preto translúcido e fechamento restrito apenas via botões de ação.
+- **Exclusão Manual Individual:** Botão de lixeira na coluna de ações para cada carrinho ou pedido Pix, com confirmação prévia em modal centralizado para prevenir exclusões acidentais.
 - **Ações de Recuperação Estilizadas:** Botão WhatsApp esmeralda com abertura direta no aplicativo/web, botão de marcar status como recuperado, botões de ação compactos para reenviar webhook e abrir link de recuperação direta com parâmetros salvos.
 - **Confirmação para Reenvio Manual de Webhook:** Ao clicar no botão de reenvio manual do evento de abandono (`checkout.abandoned`), é aberto um modal centralizado de confirmação com backdrop escuro translúcido (sem fechar ao clicar fora, fechamento apenas via botão). O modal exibe um resumo do lead (nome, e-mail, produto e oferta), detalhando o evento a ser re-despachado, com botões "Cancelar" e "Confirmar Reenvio" (com spinner e bloqueio contra múltiplos cliques).
 
@@ -456,16 +460,17 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
 
 ---
 
-## 28. Endereço de Cobrança & Antifraude (ViaCEP) (#21)
+## 28. Endereço de Cobrança (Antifraude) & Endereço de Entrega (Produto Físico) (#21)
 
-- **Objetivo e Princípio de Conversão:**
-  - Em infoprodutos e mentorias de ticket médio/alto, a ausência de dados de endereço aumenta o índice de recusa de cartões pelos motores antifraude das adquirentes (ClearSale, Konduto, Pagar.me).
-  - O recurso é **opcional por produto** (`require_billing_address`), garantindo que ofertas de impulso/baixo ticket mantenham um checkout ultrarrápido sem solicitação de endereço.
-- **Comportamento Dinâmico no Checkout:**
-  - O bloco de "Endereço de Cobrança" só é renderizado quando:
-    1. O produto possui `require_billing_address = True`; E
-    2. O método de pagamento selecionado é **Cartão de Crédito** ou **Pagamento Híbrido** (`hybrid_pix_card`, `hybrid_two_cards`).
-  - Para pagamentos em **Pix** ou **Criptomoedas**, os campos de endereço permanecem ocultos, preservando a agilidade do checkout em 1 clique.
+- **Dois Modos de Exigência de Endereço por Produto:**
+  1. **Exigir Endereço de Cobrança & Antifraude (`require_billing_address`):**
+     - Voltado para infoprodutos e serviços digitais de ticket médio/alto.
+     - O bloco de endereço só é renderizado quando o comprador escolhe **Cartão de Crédito**, **Pagamento Híbrido** ou **Carnê Asaas**, enviando os dados para os motores antifraude das adquirentes (ClearSale, Konduto, Pagar.me).
+     - Para pagamentos em **Pix** ou **Criptomoedas**, os campos de endereço permanecem ocultos, preservando a agilidade do checkout em 1 clique.
+  2. **Exigir Endereço de Entrega para Produto Físico (`require_shipping_address`):**
+     - Voltado para produtos físicos que necessitam de despacho e envio postal (Correios/transportadora).
+     - O bloco de endereço é renderizado e obrigatório para **todas as formas de pagamento**, incluindo **Pix**, **Cartão de Crédito**, **Carnê Asaas** e **Criptomoedas**.
+     - O título do bloco é adaptado visualmente para *"Endereço de Entrega (Produto Físico)"* com instruções claras para recebimento da mercadoria.
 - **Autocompletar Inteligente via ViaCEP:**
   - Ao digitar o 8º dígito do CEP (máscara `00000-000`), o frontend realiza consulta assíncrona na API pública do **ViaCEP** com debounce.
   - Preenche automaticamente: Logradouro (Rua/Avenida), Bairro, Cidade e UF (Estado).
@@ -473,7 +478,7 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
   - O comprador apenas informa o **Número** e opcionalmente o **Complemento**.
   - Permite edição manual de logradouro e bairro (essencial para CEPs únicos de cidades do interior onde o ViaCEP não detalha o logradouro).
 - **Validação e Persistência no Backend:**
-  - Se o produto exigir endereço e o método for Cartão/Híbrido, a API rejeita transações incompletas com `HTTP 400 Bad Request` indicando os campos ausentes.
+  - Se `require_shipping_address` for ativo (qualquer método) ou `require_billing_address` for ativo no Cartão/Carnê, a API valida todos os campos obrigatórios e rejeita transações incompletas com `HTTP 400 Bad Request` indicando os campos ausentes.
   - Os dados de endereço (`billing_zip_code`, `billing_street`, `billing_number`, `billing_complement`, `billing_neighborhood`, `billing_city`, `billing_state`) são persistidos na ordem (`orders`) e nos carrinhos abandonados (`abandoned_checkouts`).
 
 ---
@@ -485,12 +490,65 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
   - O pagamento da 1ª parcela muda o pedido principal para `paid` e dispara o webhook `order.paid` / `order.approved`.
   - As parcelas seguintes quitadas disparam `order.installment_paid`.
   - Caso uma parcela subsequente vença sem pagamento, o webhook do Asaas (`PAYMENT_OVERDUE`) marca a parcela como `overdue` e dispara o webhook `order.installment_overdue`, permitindo bloqueio automático na área de membros ou réguas de cobrança no WhatsApp/n8n.
-- **Configuração no Produto:** Habilitação por produto (`enable_asaas_installments`), máximo de parcelas (`asaas_max_installments`, 2 a 24x), taxa de acréscimo mensal (`asaas_interest_percent`) e obrigatoriedade de entrada via Pix (`asaas_require_entry_pix`).
+- **Configuração de Parcelas e Juros no Produto:**
+  - `enable_asaas_installments`: Ativa/desativa carnê parcelado para a oferta.
+  - `asaas_max_installments`: Limite máximo de parcelas (de 2 a 24x mensais).
+  - `asaas_free_installments_count`: Até qual parcela o produtor assume os juros no carnê (1 a N cotas sem juros).
+  - `asaas_interest_payer`: Responsável pelos juros (`producer`: produtor absorve todas sem juros; `buyer`: comprador paga acréscimo acima da cota sem juros configurada).
+  - `asaas_interest_percent`: Percentual de acréscimo mensal simples a.m. cobrado nas parcelas com juros.
+  - `asaas_require_entry_pix`: Obrigatoriedade de entrada via Pix (1ª parcela imediata).
+  - **Prévia Dinâmica das Parcelas (Opção A):** Grid de cards em tempo real no modal do produto exibindo valor mensal, total final e badges visuais (`Sem juros` / `Com juros`).
+
+## 21. Naming AuraPay, Sistema de Conquistas & Trilha Sonora de Vendas (#14)
+- **Identidade da Plataforma:** Nome oficializado como **AuraPay** (Checkout de Alta Conversão, Gamificação e Inteligência de Pagamentos).
+- **Placas de Faturamento Acumulado (All-Time):**
+  - Calculadas exclusivamente sobre o **Faturamento Bruto Total** das vendas aprovadas/pagas (`total_amount`).
+  - Faixas de Reconhecimento:
+    - 🥉 **R$ 1.000:** *Primeiros Passos* (Bronze)
+    - 🥈 **R$ 10.000:** *Cinco Dígitos* (Prata)
+    - 🥇 **R$ 100.000:** *Clube dos 6 Dígitos* (Ouro)
+    - 💎 **R$ 1.000.000:** *Milionário / 7 Dígitos* (Diamante Black)
+    - 👑 **R$ 10.000.000:** *Império Digital / Titan* (Coroa 8 Dígitos)
+- **Conquistas Especiais Gamificadas:**
+  - *O Primeiro Pix Ninguém Esquece:* 1ª venda aprovada via Pix.
+  - *Máquina de Bumps:* 50 pedidos aprovados com Order Bump adicional.
+  - *Venda Resgatada:* 1ª venda aprovada via Fallback Inteligente após recusa de cartão.
+  - *Dia Dourado:* Bater R$ 10.000 em vendas brutas em um único dia.
+- **Trilha Sonora Inteligente & Marcos Diários:**
+  - Sons por produto (`sales_sound`: 'chaching', 'coins', 'bell', 'level_up', 'fanfare', 'custom') ou URL customizada.
+  - Triggers por metas diárias: celebração da 1ª venda do dia, 10ª, 50ª, 100ª e batimento de meta diária de vendas em R$.
+  - Desbloqueio com modal triunfal, confetes animados e som de comemoração.
+
+---
+
+## 22. AuraPay Mobile PWA & Notificações Push no Celular (Estilo Hotmart / Kiwify)
+- **Instalação como Aplicativo Nativo (PWA Standalone):**
+  - O AuraPay possui manifesto PWA (`manifest.json`) e Service Worker (`sw.js`) configurados com ícones dedicados (192x192 e 512x512) e orientação `portrait`.
+  - Pode ser instalado diretamente na tela inicial de qualquer smartphone:
+    - **iPhone / iPad (iOS):** Pelo Safari, botão "Compartilhar" -> *"Adicionar à Tela de Início"*.
+    - **Android:** Pelo Google Chrome, menu de três pontinhos -> *"Instalar aplicativo"* ou *"Adicionar à tela inicial"*.
+  - Abre em modo `standalone` de tela cheia, sem barra de navegação de navegador.
+- **Notificações Push e Vibração no Smartphone:**
+  - Permite ativar notificações com um clique no painel ou no primeiro acesso ao celular (`Notification.requestPermission()`).
+  - A cada venda com pagamento aprovado (`paid`), o sistema dispara uma notificação push nativa com título formatado (*"🎉 Venda Aprovada! R$ 197,00"*), nome do produto, comprador, método de pagamento e vibração característica `[250, 100, 250, 100, 250]`.
+  - Ao tocar na notificação, o smartphone foca ou abre instantaneamente o AuraPay.
+- **Monitor de Vendas em Tempo Real (Live In-App Toast & Áudio):**
+  - Com o aplicativo aberto em primeiro plano (seja no celular ou no computador), o componente `LiveSalesNotification` escuta as novas vendas aprovadas (`/api/v1/sales/recent-paid`).
+  - Toca instantaneamente o efeito sonoro configurado para o produto (*Cha-Ching*, *Moedas do Mario*, *Sino*, etc. ou MP3 customizado).
+  - Exibe um card flutuante animado com borda neon esmeralda no canto da tela com detalhes da transação e auto-fechamento em 7 segundos.
+  - Card dedicado na aba de Conquistas & Placas com indicador de status de notificações, botão para teste simulado de notificação e guia de instalação.
 
 ---
 
 ## 📋 Perguntas em Aberto sobre Regras de Negócio
 *(Questões pendentes de alinhamento com o usuário)*
+
+- [x] Qual deve ser a marca oficial do checkout personalizado?
+  - **Resposta do Usuário:** AuraPay.
+- [x] As placas de conquistas de faturamento devem considerar o faturamento bruto ou líquido?
+  - **Resposta do Usuário:** Faturamento Bruto total das vendas.
+- [x] Quais conquistas especiais devem ser incorporadas além das placas de faturamento?
+  - **Resposta do Usuário:** Opção C (Primeiro Pix, Máquina de Bumps, Venda Resgatada e Dia Dourado).
 
 - [x] Como deseja estruturar o modelo de pagamento da recorrência?
   - **Resposta do Usuário:** Pagar.me V5 (Planos e Assinaturas no Cartão de Crédito com renovação automática + ciclos Mensal, Trimestral, Semestral e Anual).
@@ -513,6 +571,22 @@ Este documento é a fonte de verdade para as regras de negócio, limites e defin
 - [x] Quando o infoprodutor subir tanto um vídeo quanto um áudio, como o checkout deve se comportar?
   - **Resposta do Usuário:** Adicionar a opção "Vídeo + Áudio" (`both`) no seletor para exibir ambos simultaneamente (o Vídeo no topo e o Áudio WhatsApp logo abaixo).
 - [x] Qual deve ser o comportamento padrão das taxas de parcelamento no cartão?
-  - **Resposta do Usuário:** Juros repassados ao comprador por padrão (o comprador paga o acréscimo das parcelas de 2x a 12x via Tabela Price, mantendo o valor líquido integral do produtor/sócios, com opção de definir até X parcelas sem juros por produto).
+  - **Resposta do Usuário:** O produtor absorve tudo por padrão (`interest_payer = 'producer'`). No painel de configuração do produto, os seletores foram unificados em um dropdown (Select) com opções "Produtor Absorve (Padrão)" e "Comprador Paga", eliminando botões soltos e mantendo a taxa absorvida como comportamento inicial padrão.
+
+---
+
+### 📑 Regras de Negócio: Emissão Automática de Notas Fiscais (NFS-e / NF-e)
+
+- [x] Qual provedor ou API de emissão fiscal você prefere integrar como principal (eNotas Gateway, Focus NFe, Asaas Notas Fiscais nativo ou Webhook para ERP como Bling/Tiny)?
+  - **Resposta do Usuário:** eNotas Gateway (foco em automação de NFS-e para infoprodutos e cursos online).
+- [x] Em qual momento a nota fiscal deve ser emitida (Imediatamente na aprovação do pagamento OU Agendada para emitir após o prazo de garantia de 7 dias)?
+  - **Resposta do Usuário:** Agendadas para serem emitidas automaticamente quando passar o tempo de garantia do produto (evitando cancelamento desnecessário e impostos sobre vendas estornadas), com acompanhamento claro e visual no painel de quando forem geradas e agendadas.
+- [x] As notas fiscais emitidas serão predominantemente de Serviço (NFS-e para infoprodutos, cursos, mentorias, software) ou de Produto Físico (NF-e modelo 55 com Danfe e cálculo de frete)?
+  - **Resposta do Usuário:** Notas Fiscais de Serviço (NFS-e) para produtos digitais/serviços, com dados fiscais do comprador capturados no checkout (CPF/CNPJ, nome, e-mail e endereço).
+- **Visualização e Download de PDF da NFS-e (`/api/v1/fiscal/invoices/{id}/pdf`):**
+  - O botão "PDF" no painel fiscal acessa diretamente o endpoint interno de visualização.
+  - Caso haja integração ativa com API Key real do eNotas Gateway (`api.enotasgw.com.br`), o sistema faz proxy e entrega o PDF binário emitido pela prefeitura.
+  - Caso a nota tenha sido emitida em modo de teste/simulação ou sem credenciais de produção, o sistema gera instantaneamente o espelho oficial da NFS-e (DANFSE formatada) com dados completos de validação e botão de 1 clique para impressão/salvar em PDF.
+
 
 

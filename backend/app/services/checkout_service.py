@@ -128,8 +128,10 @@ def process_checkout(db: Session, request: CheckoutProcessRequest, client_ip: Op
                 detail="O preenchimento de um CPF válido é obrigatório para a compra deste produto."
             )
 
-    # 2.1. Validação condicional de Endereço de Cobrança (#21)
-    if getattr(product, "require_billing_address", False) and request.payment_method in ["credit_card", "hybrid_pix_card", "hybrid_two_cards"]:
+    # 2.1. Validação condicional de Endereço de Cobrança / Entrega (#21)
+    is_shipping = bool(getattr(product, "require_shipping_address", False))
+    is_billing = bool(getattr(product, "require_billing_address", False)) and request.payment_method in ["credit_card", "hybrid_pix_card", "hybrid_two_cards", "asaas_installments"]
+    if is_shipping or is_billing:
         missing_address = []
         if not getattr(request, "billing_zip_code", None) or not request.billing_zip_code.strip():
             missing_address.append("CEP")
@@ -145,9 +147,10 @@ def process_checkout(db: Session, request: CheckoutProcessRequest, client_ip: Op
             missing_address.append("Estado (UF)")
 
         if missing_address:
+            addr_type = "entrega" if is_shipping else "cobrança"
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Endereço de cobrança incompleto. Campos obrigatórios: {', '.join(missing_address)}."
+                detail=f"Endereço de {addr_type} incompleto. Campos obrigatórios: {', '.join(missing_address)}."
             )
 
     # 3. Definição do valor da cobrança (Oferta base + Order Bumps)

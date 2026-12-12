@@ -18,6 +18,8 @@ class CustomProposalBase(BaseModel):
     custom_card_amount_brl: Optional[float] = None
     max_installments: int = Field(12, ge=1, le=24)
     closer_name: Optional[str] = Field(None, max_length=100)
+    consultant_whatsapp: Optional[str] = Field(None, max_length=40)
+    fallback_offer_url: Optional[str] = Field(None, max_length=500)
     notes: Optional[str] = None
 
 
@@ -41,6 +43,8 @@ class CustomProposalUpdate(BaseModel):
     custom_card_amount_brl: Optional[float] = None
     max_installments: Optional[int] = None
     closer_name: Optional[str] = None
+    consultant_whatsapp: Optional[str] = Field(None, max_length=40)
+    fallback_offer_url: Optional[str] = Field(None, max_length=500)
     notes: Optional[str] = None
     expires_hours: Optional[int] = None
     expires_at: Optional[datetime] = None
@@ -82,6 +86,8 @@ class ProposalPublicResponse(BaseModel):
     custom_pix_amount_brl: Optional[float] = None
     custom_card_amount_brl: Optional[float] = None
     max_installments: int
+    consultant_whatsapp: Optional[str] = None
+    fallback_offer_url: Optional[str] = None
     status: str
     expires_at: datetime
     is_expired: bool

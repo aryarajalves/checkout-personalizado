@@ -2,7 +2,7 @@
 Endpoints para Gestão de Produtos, Múltiplas Ofertas e Regras de Split.
 """
 from typing import List, Optional
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -32,20 +32,23 @@ from app.schemas.product import (
     ProductDomainUpdate,
     ProductDomainResponse,
     ProductInstallmentSimulationResponse,
+    PaginatedProductResponse,
 )
 from app.services import product_service
+from app.core.cache import product_cache
 
 router = APIRouter()
 
-@router.get("", response_model=List[ProductResponse])
+@router.get("", response_model=PaginatedProductResponse)
 def list_products(
-    skip: int = 0,
-    limit: int = 100,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    search: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Lista todos os produtos cadastrados com suas regras de split e ofertas."""
-    return product_service.get_products(db, skip=skip, limit=limit)
+    """Lista produtos cadastrados com paginação real no banco e filtro de busca."""
+    return product_service.get_products_paginated(db, page=page, limit=limit, search=search)
 
 @router.post("", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
 def create_product(
@@ -357,14 +360,28 @@ def get_public_product_by_domain(
     domain: str,
     db: Session = Depends(get_db)
 ):
-    """Rota pública para carregar o checkout a partir de um domínio personalizado (CNAME Whitelabel)."""
-    return product_service.get_product_by_custom_domain(db, domain)
+    """Rota pública para carregar o checkout a partir de um domínio personalizado com cache em memória."""
+    cache_key = f"public_domain:{domain.strip().lower()}"
+    cached = product_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    product_data = product_service.get_product_by_custom_domain(db, domain)
+    product_cache.set(cache_key, product_data, ttl_seconds=20)
+    return product_data
 
 @router.get("/public/{slug}", response_model=ProductResponse)
 def get_public_product_by_slug(
     slug: str,
     db: Session = Depends(get_db)
 ):
-    """Rota pública acessada pela tela de checkout para carregar os dados da oferta e do produto."""
-    return product_service.get_product_by_slug(db, slug)
+    """Rota pública acessada pela tela de checkout para carregar oferta e produto com cache em memória."""
+    cache_key = f"public_slug:{slug.strip().lower()}"
+    cached = product_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    product_data = product_service.get_product_by_slug(db, slug)
+    product_cache.set(cache_key, product_data, ttl_seconds=20)
+    return product_data
 

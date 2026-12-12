@@ -6,6 +6,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.logger import logger
+from app.core.encryption import encrypt_value, decrypt_value
 from app.models.gateway import GatewaySetting, SplitRecipient
 from app.schemas.gateway import (
     GatewaySettingUpdate,
@@ -32,17 +33,19 @@ def get_all_gateways(db: Session) -> List[GatewaySettingResponse]:
     for name in SUPPORTED_GATEWAYS:
         s = settings_in_db.get(name)
         if s:
+            plain_api_key = decrypt_value(s.api_key)
+            plain_webhook_secret = decrypt_value(s.webhook_secret)
             result.append(
                 GatewaySettingResponse(
                     id=s.id,
                     gateway_name=s.gateway_name,
                     is_active=s.is_active,
                     environment=s.environment,
-                    api_key_masked=mask_secret(s.api_key),
+                    api_key_masked=mask_secret(plain_api_key),
                     public_key=s.public_key,
-                    webhook_secret_masked=mask_secret(s.webhook_secret),
+                    webhook_secret_masked=mask_secret(plain_webhook_secret),
                     merchant_id=s.merchant_id,
-                    is_configured=bool(s.api_key),
+                    is_configured=bool(plain_api_key),
                     created_at=s.created_at,
                     updated_at=s.updated_at
                 )
@@ -77,7 +80,7 @@ def save_gateway_setting(db: Session, data: GatewaySettingUpdate) -> GatewaySett
 
     # Só atualiza a chave se não for a máscara "****"
     if data.api_key and "****" not in data.api_key:
-        setting.api_key = data.api_key
+        setting.api_key = encrypt_value(data.api_key)
     elif data.api_key == "":
         setting.api_key = None
 
@@ -85,7 +88,7 @@ def save_gateway_setting(db: Session, data: GatewaySettingUpdate) -> GatewaySett
         setting.public_key = data.public_key if data.public_key != "" else None
 
     if data.webhook_secret and "****" not in data.webhook_secret:
-        setting.webhook_secret = data.webhook_secret
+        setting.webhook_secret = encrypt_value(data.webhook_secret)
     elif data.webhook_secret == "":
         setting.webhook_secret = None
 
@@ -97,16 +100,19 @@ def save_gateway_setting(db: Session, data: GatewaySettingUpdate) -> GatewaySett
 
     logger.info(f"Configurações do gateway '{setting.gateway_name}' atualizadas com sucesso. Ativo: {setting.is_active}, Modo: {setting.environment}")
 
+    plain_api_key = decrypt_value(setting.api_key)
+    plain_webhook_secret = decrypt_value(setting.webhook_secret)
+
     return GatewaySettingResponse(
         id=setting.id,
         gateway_name=setting.gateway_name,
         is_active=setting.is_active,
         environment=setting.environment,
-        api_key_masked=mask_secret(setting.api_key),
+        api_key_masked=mask_secret(plain_api_key),
         public_key=setting.public_key,
-        webhook_secret_masked=mask_secret(setting.webhook_secret),
+        webhook_secret_masked=mask_secret(plain_webhook_secret),
         merchant_id=setting.merchant_id,
-        is_configured=bool(setting.api_key),
+        is_configured=bool(plain_api_key),
         created_at=setting.created_at,
         updated_at=setting.updated_at
     )
@@ -118,7 +124,9 @@ def test_gateway_connection(data: GatewayTestConnectionRequest, db: Session) -> 
     if not api_key or "****" in api_key:
         setting = db.query(GatewaySetting).filter(GatewaySetting.gateway_name == data.gateway_name).first()
         if setting and setting.api_key:
-            api_key = setting.api_key
+            api_key = decrypt_value(setting.api_key)
+    else:
+        api_key = decrypt_value(api_key)
 
     if not api_key:
         return GatewayTestConnectionResponse(

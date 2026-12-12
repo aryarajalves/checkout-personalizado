@@ -19,6 +19,12 @@ export function useProductManagement() {
   const [recipients, setRecipients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const pageSize = 20;
 
   // Modais
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -35,14 +41,26 @@ export function useProductManagement() {
 
   const [copiedSlug, setCopiedSlug] = useState(null);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const [prodsData, recsData] = await Promise.all([
-        fetchProductsApi(),
+        fetchProductsApi({ page, limit: pageSize, search: debouncedSearch }),
         fetchSplitRecipientsApi(),
       ]);
-      setProducts(prodsData || []);
+      const items = Array.isArray(prodsData) ? prodsData : (prodsData?.items || []);
+      const total = Array.isArray(prodsData) ? prodsData.length : (prodsData?.total ?? items.length);
+      setProducts(items);
+      setTotalItems(total);
+      setTotalPages(Array.isArray(prodsData) ? 1 : (prodsData?.total_pages || 1));
       setRecipients(recsData || []);
     } catch (err) {
       addToast(
@@ -52,7 +70,7 @@ export function useProductManagement() {
     } finally {
       setLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, page, debouncedSearch]);
 
   useEffect(() => {
     loadData();
@@ -232,5 +250,12 @@ export function useProductManagement() {
     setIsDeleteModalOpen,
     setIsOffersModalOpen,
     refreshProducts: loadData,
+    page,
+    pageSize,
+    totalItems,
+    totalPages,
+    setPage,
+    searchTerm,
+    setSearchTerm,
   };
 }

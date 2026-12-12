@@ -237,7 +237,7 @@ class ProductBase(BaseModel):
     max_installments: int = Field(12, ge=1, le=12, description="Limite máximo de parcelas no cartão (1 a 12)")
     free_installments_count: int = Field(1, ge=1, le=12, description="Parcelas sem juros para o comprador (1 a 12)")
     interest_rate_percent: float = Field(2.99, ge=0.0, le=20.0, description="Taxa de juros ao mês para parcelamento (%)")
-    interest_payer: str = Field("buyer", description="Quem arca com juros: 'buyer' (comprador paga) ou 'producer' (produtor absorve)")
+    interest_payer: str = Field("producer", description="Quem arca com juros: 'producer' (produtor absorve - padrão) ou 'buyer' (comprador paga)")
     enable_exit_intent: bool = False
     exit_intent_coupon_id: Optional[int] = None
     exit_intent_title: Optional[str] = "Espere! Não perca esta oportunidade exclusiva"
@@ -252,10 +252,18 @@ class ProductBase(BaseModel):
     enable_card_fallback: bool = True
     card_fallback_discount_percent: float = Field(0.0, ge=0.0, le=100.0, description="Percentual de desconto extra no Pix para salvar cartão recusado")
     require_billing_address: bool = Field(False, description="Exige endereço de cobrança completo no cartão/boleto para antifraude")
+    require_shipping_address: bool = Field(False, description="Exige endereço de entrega completo para produto físico em todas as formas de pagamento")
     enable_asaas_installments: bool = Field(False, description="Ativa a opção de Boleto/Pix Parcelado (Carnê Digital) no checkout")
     asaas_max_installments: int = Field(12, ge=2, le=24, description="Limite de parcelas permitidas no carnê (2 a 24)")
+    asaas_free_installments_count: int = Field(1, ge=1, le=24, description="Quantidade de parcelas sem juros no carnê (1 a 24)")
     asaas_interest_percent: float = Field(0.0, ge=0.0, le=20.0, description="Taxa de juros/acréscimo mensal no carnê (%)")
+    asaas_interest_payer: str = Field("producer", description="Quem arca com juros no carnê: 'producer' (produtor absorve) ou 'buyer' (comprador paga)")
     asaas_require_entry_pix: bool = Field(True, description="Exige entrada via Pix imediato para liberação do acesso")
+    sales_sound: str = Field("default", description="Som de notificação de venda AuraPay ('default', 'chaching', 'coins', 'bell', 'level_up', 'fanfare', 'custom')")
+    sales_sound_url: Optional[str] = Field(None, max_length=500, description="URL de áudio MP3 customizado para venda")
+    enable_digital_wallets: bool = Field(True, description="Habilita pagamento expresso 1-toque com Carteiras Digitais Mobile (Apple Pay & Google Pay)")
+    warranty_days: int = Field(7, ge=0, le=90, description="Dias de garantia do produto antes de emitir a nota fiscal")
+    enable_invoice_emission: bool = Field(True, description="Habilita emissão automática de NFS-e para este produto")
 
 class ProductCreate(ProductBase):
     initial_split_rules: Optional[List[ProductSplitRuleItem]] = None
@@ -306,10 +314,18 @@ class ProductUpdate(BaseModel):
     enable_card_fallback: Optional[bool] = None
     card_fallback_discount_percent: Optional[float] = Field(None, ge=0.0, le=100.0)
     require_billing_address: Optional[bool] = None
+    require_shipping_address: Optional[bool] = None
     enable_asaas_installments: Optional[bool] = None
     asaas_max_installments: Optional[int] = Field(None, ge=2, le=24)
+    asaas_free_installments_count: Optional[int] = Field(None, ge=1, le=24)
     asaas_interest_percent: Optional[float] = Field(None, ge=0.0, le=20.0)
+    asaas_interest_payer: Optional[str] = None
     asaas_require_entry_pix: Optional[bool] = None
+    sales_sound: Optional[str] = None
+    sales_sound_url: Optional[str] = Field(None, max_length=500)
+    enable_digital_wallets: Optional[bool] = None
+    warranty_days: Optional[int] = Field(None, ge=0, le=90)
+    enable_invoice_emission: Optional[bool] = None
 
 class ProductConversionConfigUpdate(BaseModel):
     enable_exit_intent: bool = False
@@ -406,4 +422,12 @@ class ProductInstallmentSimulationResponse(BaseModel):
     interest_payer: str
     installment_options: List[InstallmentOption]
     scenarios: List[SimulationScenario]
+
+
+class PaginatedProductResponse(BaseModel):
+    items: List[ProductResponse]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
 

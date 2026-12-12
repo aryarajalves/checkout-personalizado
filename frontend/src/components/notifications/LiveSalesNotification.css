@@ -1,0 +1,224 @@
+/* Container flutuante de notificações de vendas ao vivo */
+.live-sales-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 380px;
+  width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+/* Card individual de venda */
+.live-sale-card {
+  position: relative;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 12px 36px rgba(16, 185, 129, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  pointer-events: auto;
+  overflow: hidden;
+  animation: slideInSale 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.live-sale-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(16, 185, 129, 0.25), 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* Borda neon decorativa superior */
+.live-sale-glow-border {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #10b981 0%, #34d399 50%, #0284c7 100%);
+}
+
+/* Cabeçalho */
+.live-sale-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.live-sale-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecfdf5;
+  color: #065f46;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  border: 1px solid #a7f3d0;
+}
+
+.live-sale-pulse {
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 0 rgba(16, 185, 129, 0.6);
+  animation: pulseSale 1.6s infinite;
+}
+
+.live-sale-sparkle {
+  color: #059669;
+}
+
+.live-sale-close-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.live-sale-close-btn:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+/* Corpo do card */
+.live-sale-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-sale-amount-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.live-sale-amount {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.live-sale-method-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f8fafc;
+  color: #475569;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #e2e8f0;
+}
+
+.method-icon-pix {
+  color: #059669;
+}
+
+.method-icon-card {
+  color: #0284c7;
+}
+
+.method-icon-crypto {
+  color: #d97706;
+}
+
+.live-sale-product-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.live-sale-prod-icon {
+  color: #0284c7;
+  flex-shrink: 0;
+}
+
+.live-sale-product-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 290px;
+}
+
+.live-sale-buyer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 12.5px;
+  border-top: 1px dashed #f1f5f9;
+  padding-top: 8px;
+  margin-top: 2px;
+}
+
+.live-sale-buyer-icon {
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+.live-sale-buyer-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-sale-buyer-name strong {
+  color: #1e293b;
+}
+
+/* Animações */
+@keyframes slideInSale {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pulseSale {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+/* Responsividade Mobile */
+@media (max-width: 480px) {
+  .live-sales-container {
+    bottom: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+  }
+  .live-sale-amount {
+    font-size: 20px;
+  }
+}

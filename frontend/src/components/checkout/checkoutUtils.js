@@ -105,6 +105,8 @@ export function buildCheckoutPayload({
   cryptoData,
   hybridData,
   asaasData,
+  walletType,
+  walletToken,
   product,
   selectedOffer,
   selectedBumpIds,
@@ -135,7 +137,7 @@ export function buildCheckoutPayload({
     ...utmParams,
   };
 
-  if (billingAddress && (paymentMethod === 'credit_card' || paymentMethod.startsWith('hybrid') || paymentMethod === 'asaas_installments')) {
+  if (billingAddress && (product?.require_shipping_address || paymentMethod === 'credit_card' || paymentMethod.startsWith('hybrid') || paymentMethod === 'asaas_installments')) {
     Object.assign(payload, {
       billing_zip_code: billingAddress.zipCode?.trim() || undefined,
       billing_street: billingAddress.street?.trim() || undefined,
@@ -187,6 +189,11 @@ export function buildCheckoutPayload({
       card2_expiry: hybridData.card2Data.cardExpiry,
       card2_cvv: hybridData.card2Data.cardCvv,
       card2_installments: hybridData.card2Data.installments,
+    });
+  } else if (paymentMethod === 'digital_wallet') {
+    Object.assign(payload, {
+      wallet_type: walletType || 'apple_pay',
+      wallet_token: walletToken || undefined,
     });
   }
 
@@ -287,5 +294,32 @@ export function calculateCheckoutTotals({
     finalTotalUsd,
     couponForSummary,
   };
+}
+
+export function scrollToFirstCheckoutError() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const runScroll = () => {
+    const firstErr = document.querySelector(
+      '.checkout-field-error, .checkout-error-text, .error-message, [aria-invalid="true"]'
+    );
+    if (firstErr && typeof firstErr.scrollIntoView === 'function') {
+      firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(runScroll);
+  } else {
+    runScroll();
+  }
+}
+
+export function getCheckoutSubmitLabel({ paymentMethod, finalTotalBrl, finalTotalUsd, currentPriceUsd }) {
+  if (paymentMethod === 'pix') return `Gerar Pix • ${formatCurrency(finalTotalBrl, 'BRL')}`;
+  if (paymentMethod === 'credit_card') return `Pagar com Cartão • ${formatCurrency(finalTotalBrl, 'BRL')}`;
+  if (paymentMethod === 'asaas_installments') return `Gerar Carnê Asaas • ${formatCurrency(finalTotalBrl, 'BRL')}`;
+  if (paymentMethod === 'hybrid_pix_card') return `Pagar Pix + Cartão • ${formatCurrency(finalTotalBrl, 'BRL')}`;
+  if (paymentMethod === 'hybrid_two_cards') return `Pagar com 2 Cartões • ${formatCurrency(finalTotalBrl, 'BRL')}`;
+  const cryptoTotal = finalTotalUsd || currentPriceUsd || finalTotalBrl;
+  return `Pagar em Cripto • ${formatCurrency(cryptoTotal, (finalTotalUsd || currentPriceUsd) ? 'USD' : 'BRL')}`;
 }
 

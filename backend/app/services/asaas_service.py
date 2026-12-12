@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
 from app.core.logger import logger
+from app.core.encryption import decrypt_value
 from app.models.gateway import GatewaySetting
 from app.models.order import Order, OrderInstallment, OrderSplit
 from app.models.product import Product
@@ -111,10 +112,11 @@ def create_asaas_carnet(
     Retorna o resumo das parcelas geradas e dados da entrada Pix se exigida.
     """
     setting = get_asaas_setting(db)
-    is_live = setting and setting.api_key and not setting.api_key.startswith("mock_")
+    raw_api_key = decrypt_value(setting.api_key) if setting else None
+    is_live = bool(raw_api_key and not raw_api_key.startswith("mock_"))
     environment = setting.environment if setting else "sandbox"
     base_url = get_asaas_base_url(environment)
-    api_key = setting.api_key if setting else "mock_asaas_key"
+    api_key = raw_api_key or "mock_asaas_key"
 
     total_amount = float(order.amount_brl)
     installments_count = max(2, min(product.asaas_max_installments or 12, int(installments_count)))
@@ -292,7 +294,8 @@ def handle_asaas_webhook_event(
     # Validar token de autenticação se configurado
     setting = get_asaas_setting(db)
     if setting and setting.webhook_secret:
-        if token != setting.webhook_secret:
+        plain_secret = decrypt_value(setting.webhook_secret)
+        if not token or token.strip() != plain_secret.strip():
             logger.warning("Tentativa de webhook Asaas com token inválido.")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

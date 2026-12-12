@@ -207,3 +207,74 @@ def test_product_update_require_billing_address():
     db.refresh(prod)
     assert prod.require_billing_address is True
     db.close()
+
+def test_pix_payment_fails_when_shipping_address_is_required_and_missing():
+    db = TestingSessionLocal()
+    prod = create_test_product(db, require_billing_address=False, require_shipping_address=True)
+
+    payload = {
+        "slug": prod.slug,
+        "name": "Mariana Souza",
+        "email": "mariana@example.com",
+        "phone": "21999998888",
+        "payment_method": "pix",
+        # Sem campos de endereço
+    }
+
+    res = client.post("/api/v1/checkout/process", json=payload)
+    assert res.status_code == 400
+    assert "Endereço de entrega incompleto" in res.json()["detail"]
+    assert "CEP" in res.json()["detail"]
+    db.close()
+
+def test_pix_payment_succeeds_when_shipping_address_is_provided():
+    db = TestingSessionLocal()
+    prod = create_test_product(db, require_billing_address=False, require_shipping_address=True)
+
+    payload = {
+        "slug": prod.slug,
+        "name": "Mariana Souza",
+        "email": "mariana@example.com",
+        "phone": "21999998888",
+        "payment_method": "pix",
+        "billing_zip_code": "20040-002",
+        "billing_street": "Rua do Ouvidor",
+        "billing_number": "50",
+        "billing_complement": "Sala 10",
+        "billing_neighborhood": "Centro",
+        "billing_city": "Rio de Janeiro",
+        "billing_state": "RJ",
+    }
+
+    res = client.post("/api/v1/checkout/process", json=payload)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["payment_method"] == "pix"
+
+    # Verifica persistência no banco
+    order = db.query(Order).filter(Order.order_code == data["order_code"]).first()
+    assert order is not None
+    assert order.billing_zip_code == "20040-002"
+    assert order.billing_street == "Rua do Ouvidor"
+    assert order.billing_number == "50"
+    assert order.billing_city == "Rio de Janeiro"
+    assert order.billing_state == "RJ"
+    db.close()
+
+def test_product_update_require_shipping_address():
+    db = TestingSessionLocal()
+    headers = get_auth_headers(db)
+    prod = create_test_product(db, require_shipping_address=False)
+
+    update_payload = {
+        "require_shipping_address": True
+    }
+
+    res = client.put(f"/api/v1/products/{prod.id}", json=update_payload, headers=headers)
+    assert res.status_code == 200
+    assert res.json()["require_shipping_address"] is True
+
+    db.refresh(prod)
+    assert prod.require_shipping_address is True
+    db.close()
+

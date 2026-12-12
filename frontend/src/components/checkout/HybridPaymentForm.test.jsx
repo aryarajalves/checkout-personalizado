@@ -123,4 +123,28 @@ describe('HybridPaymentForm - Formulário de Pagamento Híbrido', () => {
     expect(screen.getByText('Número de cartão inválido.')).toBeInTheDocument();
     expect(screen.getByText('Número do cartão 2 inválido.')).toBeInTheDocument();
   });
+
+  it('permite ao comprador escolher livremente a porcentagem pelo slider mantendo a soma em 100%', () => {
+    const onHybridChange = vi.fn();
+    render(
+      <HybridPaymentForm
+        paymentMethod="hybrid_two_cards"
+        totalPriceBrl={500}
+        hybridData={defaultHybridData}
+        onHybridChange={onHybridChange}
+      />
+    );
+
+    const slider = screen.getByTestId('slider-hybrid-split-percent');
+    expect(slider).toHaveValue('50');
+
+    fireEvent.change(slider, { target: { value: '40' } });
+
+    expect(onHybridChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cardAmount: 200,
+        card2Amount: 300,
+      })
+    );
+  });
 });

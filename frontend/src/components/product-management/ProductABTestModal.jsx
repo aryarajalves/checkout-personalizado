@@ -88,6 +88,8 @@ export default function ProductABTestModal({
       setSaving(true);
       const created = await createProductABTestApi(product.id, {
         name: name.trim() || 'Teste A/B de Ofertas',
+        variant_a_offer_id: Number(offerAId),
+        variant_b_offer_id: Number(offerBId),
         offer_a_id: Number(offerAId),
         offer_b_id: Number(offerBId),
         split_ratio: Number(splitRatio) || 50,
@@ -343,27 +345,29 @@ export default function ProductABTestModal({
                     </div>
                   )}
                   <div style={{ fontSize: '11px', fontWeight: 700, color: '#0369a1', textTransform: 'uppercase' }}>Variante A (50%)</div>
-                  <h5 style={{ margin: '4px 0 2px', fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{testData.offer_a_name}</h5>
+                  <h5 style={{ margin: '4px 0 2px', fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>
+                    {testData.offer_a_name || testData.variant_a_offer_name || 'Variante A'}
+                  </h5>
                   <div style={{ fontSize: '13px', color: '#0284c7', fontWeight: 700, marginBottom: '14px' }}>
-                    {formatBRL(testData.offer_a_price_brl)}
+                    {formatBRL(testData.offer_a_price_brl ?? testData.variant_a_price_brl)}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Visitas:</span>
-                      <strong data-testid="metric-visitors-a">{testData.visitors_a}</strong>
+                      <strong data-testid="metric-visitors-a">{testData.visitors_a ?? testData.visits_a ?? 0}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Checkouts:</span>
-                      <strong data-testid="metric-initiates-a">{testData.initiates_a}</strong>
+                      <strong data-testid="metric-initiates-a">{testData.initiates_a ?? 0}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Pedidos Pagos:</span>
-                      <strong data-testid="metric-conversions-a" style={{ color: '#16a34a' }}>{testData.conversions_a}</strong>
+                      <strong data-testid="metric-conversions-a" style={{ color: '#16a34a' }}>{testData.conversions_a ?? 0}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Faturamento:</span>
-                      <strong data-testid="metric-revenue-a">{formatBRL(testData.revenue_a_brl)}</strong>
+                      <strong data-testid="metric-revenue-a">{formatBRL(testData.revenue_a_brl ?? testData.revenue_brl_a)}</strong>
                     </div>
                     <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '4px 0' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -392,27 +396,29 @@ export default function ProductABTestModal({
                     </div>
                   )}
                   <div style={{ fontSize: '11px', fontWeight: 700, color: '#be185d', textTransform: 'uppercase' }}>Variante B (50%)</div>
-                  <h5 style={{ margin: '4px 0 2px', fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{testData.offer_b_name}</h5>
+                  <h5 style={{ margin: '4px 0 2px', fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>
+                    {testData.offer_b_name || testData.variant_b_offer_name || 'Variante B'}
+                  </h5>
                   <div style={{ fontSize: '13px', color: '#ec4899', fontWeight: 700, marginBottom: '14px' }}>
-                    {formatBRL(testData.offer_b_price_brl)}
+                    {formatBRL(testData.offer_b_price_brl ?? testData.variant_b_price_brl)}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Visitas:</span>
-                      <strong data-testid="metric-visitors-b">{testData.visitors_b}</strong>
+                      <strong data-testid="metric-visitors-b">{testData.visitors_b ?? testData.visits_b ?? 0}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Checkouts:</span>
-                      <strong data-testid="metric-initiates-b">{testData.initiates_b}</strong>
+                      <strong data-testid="metric-initiates-b">{testData.initiates_b ?? 0}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Pedidos Pagos:</span>
-                      <strong data-testid="metric-conversions-b" style={{ color: '#16a34a' }}>{testData.conversions_b}</strong>
+                      <strong data-testid="metric-conversions-b" style={{ color: '#16a34a' }}>{testData.conversions_b ?? 0}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                       <span>Faturamento:</span>
-                      <strong data-testid="metric-revenue-b">{formatBRL(testData.revenue_b_brl)}</strong>
+                      <strong data-testid="metric-revenue-b">{formatBRL(testData.revenue_b_brl ?? testData.revenue_brl_b)}</strong>
                     </div>
                     <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '4px 0' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

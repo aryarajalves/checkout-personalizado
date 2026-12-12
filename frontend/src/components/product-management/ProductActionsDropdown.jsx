@@ -12,7 +12,24 @@ import {
   Globe,
   Zap,
   GitFork,
+  Volume2,
 } from 'lucide-react';
+
+const MENU_ITEM_STYLE = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  width: '100%',
+  padding: '8px 10px',
+  border: 'none',
+  background: 'none',
+  borderRadius: '6px',
+  fontSize: '13px',
+  color: '#1e293b',
+  cursor: 'pointer',
+  textAlign: 'left',
+  transition: 'background-color 0.15s',
+};
 
 export default function ProductActionsDropdown({
   product,
@@ -25,6 +42,7 @@ export default function ProductActionsDropdown({
   onManageWebhooks,
   onConfigureSplit,
   onManageABTest,
+  onManageSound,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState({ top: 0, right: 0, openUp: false });
@@ -161,21 +179,7 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManagePixel)}
             data-testid={`btn-pixel-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
@@ -197,26 +201,14 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageOrderBumps)}
             data-testid={`btn-bumps-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <Sparkles size={14} color="#16a34a" />
-            <span style={{ fontWeight: 500 }}>Order Bumps</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={14} color="#16a34a" />
+              <span style={{ fontWeight: 500 }}>Order Bumps</span>
+            </div>
           </button>
 
           {/* Item 3: UpSell */}
@@ -224,26 +216,14 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageUpsell)}
             data-testid={`btn-upsell-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <TrendingUp size={14} color="#d97706" />
-            <span style={{ fontWeight: 500 }}>UpSell Pós-Compra</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <TrendingUp size={14} color="#d97706" />
+              <span style={{ fontWeight: 500 }}>UpSell Pós-Compra</span>
+            </div>
           </button>
 
           {/* Item 4: Aparência do Checkout */}
@@ -251,27 +231,13 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageAppearance)}
             data-testid={`btn-appearance-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Palette size={14} color="#8b5cf6" />
-              <span style={{ fontWeight: 500 }}>Aparência do Checkout</span>
+              <span style={{ fontWeight: 500 }}>Editar Checkout (Vídeo, Áudio)</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '9.5px', backgroundColor: '#ede9fe', color: '#6d28d9', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
@@ -288,21 +254,7 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageDomain)}
             data-testid={`btn-domain-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
@@ -322,21 +274,7 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageConversion)}
             data-testid={`btn-conversion-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
@@ -358,26 +296,14 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageWebhooks)}
             data-testid={`btn-webhooks-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <Radio size={14} color="#0284c7" />
-            <span style={{ fontWeight: 500 }}>Webhooks de Saída</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Radio size={14} color="#0284c7" />
+              <span style={{ fontWeight: 500 }}>Webhooks de Saída</span>
+            </div>
           </button>
 
           {/* Item 5: Split */}
@@ -385,21 +311,7 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onConfigureSplit)}
             data-testid={`btn-split-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
@@ -419,21 +331,7 @@ export default function ProductActionsDropdown({
             type="button"
             onClick={() => handleAction(onManageABTest)}
             data-testid={`btn-abtest-${product.id}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              padding: '8px 10px',
-              border: 'none',
-              background: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              color: '#1e293b',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'background-color 0.15s',
-            }}
+            style={MENU_ITEM_STYLE}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
@@ -444,6 +342,26 @@ export default function ProductActionsDropdown({
             {product?.has_ab_test && (
               <span style={{ fontSize: '10px', backgroundColor: '#fdf2f8', color: '#be185d', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                 Ativo
+              </span>
+            )}
+          </button>
+
+          {/* Item 7: Som de Venda */}
+          <button
+            type="button"
+            onClick={() => handleAction(onManageSound)}
+            data-testid={`btn-sound-${product.id}`}
+            style={MENU_ITEM_STYLE}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Volume2 size={14} color="#7c3aed" />
+              <span style={{ fontWeight: 500 }}>Som de Venda</span>
+            </div>
+            {product?.sales_sound && product.sales_sound !== 'default' && (
+              <span style={{ fontSize: '10px', backgroundColor: '#f3e8ff', color: '#7c3aed', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                {product.sales_sound === 'custom' ? 'MP3' : 'Ativo'}
               </span>
             )}
           </button>

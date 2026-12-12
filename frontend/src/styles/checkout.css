@@ -236,8 +236,25 @@
 .checkout-tab-icon-box.pix { background-color: #ecfdf5; color: #10b981; }
 .checkout-tab-icon-box.card { background-color: #eff6ff; color: #3b82f6; }
 .checkout-tab-icon-box.crypto { background-color: #f5f3ff; color: #8b5cf6; }
-.checkout-tab-title { font-size: 13px; font-weight: 700; color: #0f172a; }
-.checkout-tab-sub { font-size: 10.5px; color: #64748b; }
+.checkout-tab-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  line-height: 1.2;
+}
+.checkout-tab-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.checkout-tab-sub {
+  display: block;
+  font-size: 10.5px;
+  color: #64748b;
+}
 
 /* Box Informativo PIX */
 .checkout-pix-info-box {

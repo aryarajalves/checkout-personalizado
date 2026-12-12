@@ -1,3 +1,31 @@
+export const createUserApi = async (payload, token) => {
+  const res = await fetch('/api/v1/auth/users', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Erro ao criar usuário.');
+  return data;
+};
+
+export const updateUserApi = async (userId, payload, token) => {
+  const res = await fetch(`/api/v1/auth/users/${userId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Erro ao atualizar usuário.');
+  return data;
+};
+
 export const deleteUserApi = async (userId, token) => {
   const res = await fetch(`/api/v1/auth/users/${userId}`, {
     method: 'DELETE',

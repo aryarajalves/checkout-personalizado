@@ -9,6 +9,7 @@ export default function CheckoutBillingAddress({
   errors = {},
   loadingCep = false,
   cepNotice = null,
+  isShipping = false,
 }) {
   const handleZipCodeChange = (e) => {
     const raw = e.target.value;
@@ -29,9 +30,9 @@ export default function CheckoutBillingAddress({
           <MapPin size={16} />
         </div>
         <div>
-          <h3 className="checkout-step-title">Endereço de Cobrança</h3>
+          <h3 className="checkout-step-title">{isShipping ? 'Endereço de Entrega (Produto Físico)' : 'Endereço de Cobrança'}</h3>
           <p className="checkout-step-desc">
-            Necessário para validação antifraude da operadora do cartão
+            {isShipping ? 'Informe onde deseja receber o produto físico após a confirmação da compra' : 'Necessário para validação antifraude da operadora do cartão'}
           </p>
         </div>
       </div>

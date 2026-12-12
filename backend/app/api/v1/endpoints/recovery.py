@@ -96,23 +96,27 @@ def update_abandoned_cart_endpoint(
 
 @router.get("/pending-pix", response_model=List[PendingPixOrderResponse])
 def list_pending_pix_endpoint(
+    response: Response,
     product_id: Optional[int] = Query(None, description="Filtrar por produto"),
     status: Optional[str] = Query("pending", description="Status do pedido Pix ('pending', 'paid', 'expired', 'all')"),
     search: Optional[str] = Query(None, description="Busca por código, nome, e-mail ou telefone"),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Lista pedidos Pix pendentes com QR Code Copia e Cola para recuperação."""
-    return recovery_service.list_pending_pix(
+    items, total = recovery_service.list_pending_pix(
         db=db,
         product_id=product_id,
         status_filter=status,
         search=search,
         limit=limit,
         offset=offset,
+        return_total=True,
     )
+    response.headers["X-Total-Count"] = str(total)
+    return items
 
 
 @router.post("/abandoned-carts/{cart_id}/resend-webhook")

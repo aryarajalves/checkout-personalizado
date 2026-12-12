@@ -107,16 +107,33 @@ describe('CheckoutExpiredOfferScreen - Tela de Oferta Expirada / Fora do Ar', ()
     expect(screen.getByText('Desativado')).toBeInTheDocument();
   });
 
-  it('possui link funcional para voltar para a página inicial', () => {
+  it('não exibe link para voltar para o início e usa WhatsApp e URL customizada da proposta', () => {
+    const openMock = vi.spyOn(window, 'open').mockImplementation(() => {});
+    delete window.location;
+    window.location = { href: '' };
+
     render(
       <CheckoutExpiredOfferScreen
-        proposal={mockProposal}
+        proposal={{
+          ...mockProposal,
+          consultant_whatsapp: '(11) 99999-9999',
+          fallback_offer_url: 'https://minha-oferta.com/oferta-normal',
+        }}
         product={mockProduct}
         slug="bussola-astrologica"
       />
     );
 
-    const homeLink = screen.getByTestId('link-back-home');
-    expect(homeLink).toHaveAttribute('href', '/');
+    expect(screen.queryByTestId('link-back-home')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('btn-contact-whatsapp'));
+    expect(openMock).toHaveBeenCalledWith(
+      expect.stringContaining('https://wa.me/11999999999?text='),
+      '_blank',
+      'noopener,noreferrer'
+    );
+
+    fireEvent.click(screen.getByTestId('btn-view-standard-offer'));
+    expect(window.location.href).toBe('https://minha-oferta.com/oferta-normal');
   });
 });

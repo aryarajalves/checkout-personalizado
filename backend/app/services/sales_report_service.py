@@ -262,6 +262,13 @@ def refund_order(
     except Exception as exc:
         logger.error(f"Erro ao disparar webhooks de reembolso para pedido {order.order_code}: {exc}")
 
+    # Cancela agendamento ou emissão de nota fiscal no eNotas se houver
+    try:
+        from app.services.enotas_service import EnotasService
+        EnotasService.cancel_invoice_for_order(db, order, clean_reason)
+    except Exception as exc:
+        logger.error(f"Erro ao cancelar nota fiscal no eNotas para pedido {order.order_code}: {exc}")
+
     logger.info(f"Pedido {order.order_code} reembolsado com sucesso. Motivo: {clean_reason}")
     return order
 
@@ -477,3 +484,69 @@ def bulk_delete_orders(db: Session, order_ids: List[int]) -> int:
     db.commit()
     logger.info(f"{deleted_count} pedidos excluídos em lote com sucesso.")
     return deleted_count
+
+
+def get_recent_paid_sales(
+    db: Session,
+    since_id: Optional[int] = None,
+    limit: int = 10
+) -> Dict[str, Any]:
+    """
+    Retorna vendas recentes aprovadas para o monitor em tempo real e notificações push no celular.
+    - Se since_id for None, inicializa o cursor com o max_id atual sem retornar vendas passadas.
+    - Se since_id for fornecido, busca pedidos aprovados com id > since_id em ordem crescente.
+    """
+    paid_statuses = ["paid", "approved", "delivered"]
+    
+    max_paid_id = db.query(func.max(Order.id)).filter(
+        Order.status.in_(paid_statuses)
+    ).scalar() or 0
+
+    if since_id is None:
+        return {
+            "max_id": max_paid_id,
+            "sales": []
+        }
+
+    orders = db.query(Order).filter(
+        Order.status.in_(paid_statuses),
+        Order.id > since_id
+    ).order_by(Order.id.asc()).limit(limit).all()
+
+    sales = []
+    for o in orders:
+        product_name = o.product.name if o.product else "Produto"
+        sales_sound = "default"
+        sales_sound_url = None
+        if o.product:
+            sales_sound = getattr(o.product, "sales_sound", "default") or "default"
+            sales_sound_url = getattr(o.product, "sales_sound_url", None)
+
+        paid_at_str = None
+        if o.paid_at:
+            paid_at_str = o.paid_at.isoformat()
+        elif o.created_at:
+            paid_at_str = o.created_at.isoformat()
+
+        sales.append({
+            "id": o.id,
+            "order_code": o.order_code,
+            "product_id": o.product_id,
+            "product_name": product_name,
+            "customer_name": o.customer_name or "Cliente",
+            "amount_brl": float(o.amount_brl or 0.0),
+            "payment_method": o.payment_method or "pix",
+            "sales_sound": sales_sound,
+            "sales_sound_url": sales_sound_url,
+            "paid_at": paid_at_str
+        })
+
+    new_max_id = max([max_paid_id, since_id])
+    if sales:
+        new_max_id = max(new_max_id, max(s["id"] for s in sales))
+
+    return {
+        "max_id": new_max_id,
+        "sales": sales
+    }
+

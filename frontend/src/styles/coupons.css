@@ -265,10 +265,63 @@
   transition: all 0.2s ease;
 }
 
-.coupon-form-group input:focus,
+.coupon-form-group input:not([type="range"]):focus,
 .coupon-form-group select:focus {
   border-color: #0284c7;
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.coupon-form-group input[type="range"].coupon-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+  margin: 6px 0 2px;
+  padding: 0;
+}
+
+.coupon-form-group input[type="range"].coupon-range-slider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.coupon-form-group input[type="range"].coupon-range-slider::-moz-range-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.coupon-form-group input[type="range"].coupon-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0284c7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  margin-top: -6px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.coupon-form-group input[type="range"].coupon-range-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0284c7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
 }
 
 .coupon-box-subgroup {

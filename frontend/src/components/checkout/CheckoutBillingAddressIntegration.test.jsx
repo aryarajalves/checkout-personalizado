@@ -104,4 +104,58 @@ describe('CheckoutBillingAddress Integration in CheckoutPage', () => {
       );
     });
   });
+
+  it('displays Shipping Address for Pix when product has require_shipping_address=true', async () => {
+    const physicalProduct = {
+      ...mockProduct,
+      name: 'Livro Físico - Manual do Expert',
+      require_billing_address: false,
+      require_shipping_address: true,
+    };
+    vi.spyOn(checkoutApi, 'fetchPublicProductApi').mockResolvedValue(physicalProduct);
+    const processSpy = vi.spyOn(checkoutApi, 'processCheckoutApi').mockResolvedValue({
+      ...mockOrder,
+      payment_method: 'pix',
+      qr_code_text: 'pixcode123',
+    });
+
+    render(<CheckoutPage slug="livro-fisico" />);
+    await screen.findByTestId('checkout-page');
+
+    // Bloco de endereço de entrega deve estar visível mesmo no Pix
+    expect(await screen.findByTestId('checkout-billing-address')).toBeInTheDocument();
+    expect(screen.getByText('Endereço de Entrega (Produto Físico)')).toBeInTheDocument();
+
+    // Preenche dados pessoais
+    fireEvent.change(screen.getByTestId('checkout-input-name'), { target: { value: 'Mariana Souza' } });
+    fireEvent.change(screen.getByTestId('checkout-input-email'), { target: { value: 'mariana@example.com' } });
+    fireEvent.change(screen.getByTestId('checkout-input-phone'), { target: { value: '11988887777' } });
+
+    // Preenche endereço de entrega
+    fireEvent.change(screen.getByTestId('input-billing-zip-code'), { target: { value: '20040-002' } });
+    fireEvent.change(screen.getByTestId('input-billing-street'), { target: { value: 'Rua do Ouvidor' } });
+    fireEvent.change(screen.getByTestId('input-billing-number'), { target: { value: '50' } });
+    fireEvent.change(screen.getByTestId('input-billing-neighborhood'), { target: { value: 'Centro' } });
+    fireEvent.change(screen.getByTestId('input-billing-city'), { target: { value: 'Rio de Janeiro' } });
+    fireEvent.change(screen.getByTestId('input-billing-state'), { target: { value: 'RJ' } });
+
+    // Submete com Pix
+    fireEvent.click(screen.getByTestId('checkout-submit-button'));
+
+    await waitFor(() => {
+      expect(processSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Mariana Souza',
+          email: 'mariana@example.com',
+          payment_method: 'pix',
+          billing_zip_code: '20040-002',
+          billing_street: 'Rua do Ouvidor',
+          billing_number: '50',
+          billing_neighborhood: 'Centro',
+          billing_city: 'Rio de Janeiro',
+          billing_state: 'RJ',
+        })
+      );
+    });
+  });
 });

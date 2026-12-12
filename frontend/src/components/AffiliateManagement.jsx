@@ -24,6 +24,7 @@ import AffiliateListTab from './affiliates/AffiliateListTab';
 import AffiliateCommissionsTab from './affiliates/AffiliateCommissionsTab';
 import AffiliateFormModal from './affiliates/AffiliateFormModal';
 import AffiliateLinkProductModal from './affiliates/AffiliateLinkProductModal';
+import PaginationBar from './common/PaginationBar';
 import { useToast } from '../context/ToastContext';
 import '../styles/affiliates.css';
 
@@ -40,10 +41,14 @@ export default function AffiliateManagement({ currentUser }) {
   });
 
   const [affiliates, setAffiliates] = useState([]);
+  const [totalAffiliates, setTotalAffiliates] = useState(0);
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const [products, setProducts] = useState([]);
   const [commissions, setCommissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedLink, setCopiedLink] = useState(null);
 
@@ -56,17 +61,32 @@ export default function AffiliateManagement({ currentUser }) {
 
   const { addToast } = useToast();
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   const loadData = async () => {
     try {
       setLoading(true);
       const [statsData, affiliatesData, productsData] = await Promise.all([
         fetchAffiliateStatsApi().catch(() => ({})),
-        fetchAffiliatesApi().catch(() => []),
+        fetchAffiliatesApi({ page, limit: pageSize, search: debouncedSearch }).catch(() => ({ items: [], total: 0 })),
         fetchProductsForAffiliatesApi().catch(() => []),
       ]);
       setStats((prev) => ({ ...prev, ...statsData }));
-      setAffiliates(affiliatesData || []);
-      setProducts(productsData || []);
+      if (Array.isArray(affiliatesData)) {
+        setAffiliates(affiliatesData);
+        setTotalAffiliates(affiliatesData.length);
+      } else {
+        const items = affiliatesData?.items || [];
+        setAffiliates(items);
+        setTotalAffiliates(affiliatesData?.total ?? items.length);
+      }
+      setProducts(Array.isArray(productsData) ? productsData : (productsData?.items || []));
 
       if (activeTab === 'commissions') {
         const commData = await fetchCommissionsHistoryApi({ status: statusFilter }).catch(() => []);
@@ -81,7 +101,7 @@ export default function AffiliateManagement({ currentUser }) {
 
   useEffect(() => {
     loadData();
-  }, [activeTab, statusFilter]);
+  }, [activeTab, statusFilter, page, debouncedSearch]);
 
   const handleCopyLink = (url) => {
     try {
@@ -150,15 +170,7 @@ export default function AffiliateManagement({ currentUser }) {
     }
   };
 
-  const filteredAffiliates = affiliates.filter((aff) => {
-    if (!searchTerm) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      aff.name.toLowerCase().includes(term) ||
-      aff.email.toLowerCase().includes(term) ||
-      aff.affiliate_code.toLowerCase().includes(term)
-    );
-  });
+  const filteredAffiliates = affiliates;
 
   return (
     <div className="affiliates-container" data-testid="affiliate-management">
@@ -245,7 +257,7 @@ export default function AffiliateManagement({ currentUser }) {
           data-testid="tab-affiliates-list"
         >
           <Users size={16} />
-          Parceiros Cadastrados ({affiliates.length})
+          Parceiros Cadastrados ({totalAffiliates})
         </button>
 
         <button
@@ -281,6 +293,7 @@ export default function AffiliateManagement({ currentUser }) {
           onRemoveProductLink={handleRemoveProductLink}
           copiedLink={copiedLink}
           onCopyLink={handleCopyLink}
+          pagination={{ currentPage: page, pageSize, totalItems: totalAffiliates, onPageChange: setPage }}
         />
       ) : (
         <AffiliateCommissionsTab

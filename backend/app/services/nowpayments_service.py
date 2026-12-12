@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.gateway import GatewaySetting
 from app.core.logger import logger
+from app.core.encryption import decrypt_value
 
 
 class NowPaymentsService:
@@ -123,10 +124,11 @@ class NowPaymentsService:
         pay_curr, mapped_net = cls._map_currency_and_network(crypto_currency, crypto_network)
 
         # Se houver configuração ativa com API Key real
-        if config and config.api_key and not config.api_key.startswith("test_") and len(config.api_key) > 20:
+        raw_key = decrypt_value(config.api_key) if config else None
+        if config and raw_key and not raw_key.startswith("test_") and len(raw_key) > 20:
             base_url = cls.BASE_URL_PROD if config.environment == "production" else cls.BASE_URL_SANDBOX
             headers = {
-                "x-api-key": config.api_key,
+                "x-api-key": raw_key,
                 "Content-Type": "application/json",
             }
             payload = {

@@ -340,9 +340,10 @@ def list_pending_pix(
     product_id: Optional[int] = None,
     status_filter: Optional[str] = "pending",
     search: Optional[str] = None,
-    limit: int = 50,
+    limit: int = 20,
     offset: int = 0,
-) -> List[PendingPixOrderResponse]:
+    return_total: bool = False,
+):
     """Lista pedidos gerados via Pix com código Copia e Cola para recuperação."""
     query = (
         db.query(Order)
@@ -367,7 +368,8 @@ def list_pending_pix(
             )
         )
 
-    orders = query.order_by(desc(Order.created_at)).offset(offset).limit(limit).all()
+    total = query.count()
+    orders = query.order_by(desc(Order.created_at), desc(Order.id)).offset(offset).limit(limit).all()
 
     result: List[PendingPixOrderResponse] = []
     for ord_item in orders:
@@ -395,6 +397,8 @@ def list_pending_pix(
                 created_at=ord_item.created_at,
             )
         )
+    if return_total:
+        return result, total
     return result
 
 

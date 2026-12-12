@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, MessageCircle, ArrowRight, Home, AlertCircle } from 'lucide-react';
+import { Clock, MessageCircle, ArrowRight, AlertCircle } from 'lucide-react';
 import '../../styles/checkout-expired.css';
 
 export default function CheckoutExpiredOfferScreen({ proposal, product, slug, isProductInactive = false }) {
@@ -24,14 +24,31 @@ export default function CheckoutExpiredOfferScreen({ proposal, product, slug, is
   const formattedExpiry = proposal?.expires_at ? formatDateTime(proposal.expires_at) : null;
 
   const handleWhatsAppContact = () => {
+    const cleanPhone = String(proposal?.consultant_whatsapp || '').replace(/\D/g, '');
     const text = encodeURIComponent(
       `Olá! Tentei acessar a oferta exclusiva "${proposal?.title || product?.name || 'Condição Especial'}" (${proposal?.proposal_code || slug || ''}), mas o link expirou e saiu do ar. Ainda é possível reativar essa condição?`
     );
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    const waTarget = cleanPhone ? `https://wa.me/${cleanPhone}?text=${text}` : `https://wa.me/?text=${text}`;
+    window.open(waTarget, '_blank', 'noopener,noreferrer');
   };
 
+  const getSafeFallbackUrl = () => {
+    const customUrl = (proposal?.fallback_offer_url || '').trim();
+    if (customUrl && (customUrl.startsWith('http://') || customUrl.startsWith('https://') || customUrl.startsWith('/'))) {
+      return customUrl;
+    }
+    if (product && product.slug && product.is_active !== false) {
+      return `/pay/${slug || product.slug}`;
+    }
+    return null;
+  };
+
+  const fallbackOfferTarget = getSafeFallbackUrl();
+
   const handleGoToStandardOffer = () => {
-    window.location.href = `/pay/${slug || product?.slug}`;
+    if (fallbackOfferTarget) {
+      window.location.href = fallbackOfferTarget;
+    }
   };
 
   return (
@@ -111,7 +128,7 @@ export default function CheckoutExpiredOfferScreen({ proposal, product, slug, is
             <span>Falar com Consultor no WhatsApp</span>
           </button>
 
-          {Boolean(product && product.slug && product.is_active !== false) && (
+          {Boolean(fallbackOfferTarget) && (
             <button
               type="button"
               onClick={handleGoToStandardOffer}
@@ -122,11 +139,6 @@ export default function CheckoutExpiredOfferScreen({ proposal, product, slug, is
               <ArrowRight size={16} />
             </button>
           )}
-
-          <a href="/" className="checkout-expired-home-link" data-testid="link-back-home">
-            <Home size={15} />
-            <span>Voltar para o Início</span>
-          </a>
         </div>
       </div>
     </div>

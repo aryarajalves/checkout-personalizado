@@ -225,3 +225,21 @@ def export_orders_csv(
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+
+@router.get("/recent-paid", response_model=dict)
+def get_recent_paid_sales(
+    since_id: Optional[int] = Query(None, description="Último ID de pedido recebido pelo cliente"),
+    limit: int = Query(10, ge=1, le=50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Retorna vendas recentes aprovadas para monitoramento em tempo real no dashboard e notificações no celular.
+    """
+    return sales_report_service.get_recent_paid_sales(
+        db=db,
+        since_id=since_id,
+        limit=limit
+    )
+

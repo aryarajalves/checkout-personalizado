@@ -245,6 +245,18 @@ def test_product_crud_and_simulation_endpoint(auth_headers):
     assert len(sim_data["scenarios"]) >= 3
 
 
+def test_product_default_interest_payer_is_producer(auth_headers):
+    """Sem informar interest_payer, o produto deve ser criado com 'producer' (Produtor Absorve)."""
+    client = TestClient(app)
+    res = client.post(
+        f"{settings.API_V1_STR}/products",
+        headers=auth_headers,
+        json={"name": "Produto Padrão Juros", "slug": "produto-padrao-juros", "price_brl": 100.0}
+    )
+    assert res.status_code == 201
+    assert res.json()["interest_payer"] == "producer"
+
+
 def test_checkout_applies_installment_rules():
     db = TestingSessionLocal()
     prod = Product(

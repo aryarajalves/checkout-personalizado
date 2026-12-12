@@ -1,8 +1,9 @@
 import React from 'react';
-import { QrCode, CreditCard, Coins, CheckCircle2, Split, Layers, FileText } from 'lucide-react';
+import { QrCode, CreditCard, Coins, CheckCircle2, Split, Layers, FileText, Smartphone } from 'lucide-react';
 import { maskCardNumber, maskCardExpiry, formatCurrency } from './checkoutUtils';
 import HybridPaymentForm from './HybridPaymentForm';
 import CheckoutAsaasInstallmentForm from './CheckoutAsaasInstallmentForm';
+import DigitalWalletButton from './DigitalWalletButton';
 import { calculateClientInstallments } from '../product-management/installmentApi';
 
 export default function CheckoutPaymentMethods({
@@ -17,6 +18,8 @@ export default function CheckoutPaymentMethods({
   onHybridChange,
   asaasData,
   onAsaasChange,
+  onPayWithWallet,
+  submittingWallet = false,
   totalPriceBrl = 0,
   pixDiscountPercent,
   cryptoDiscountPercent,
@@ -36,7 +39,7 @@ export default function CheckoutPaymentMethods({
   const effectiveMaxInst = maxInstallments !== undefined ? maxInstallments : (product?.max_installments || 12);
   const effectiveFreeInst = freeInstallmentsCount !== undefined ? freeInstallmentsCount : (product?.free_installments_count || 1);
   const effectiveInterestRate = interestRatePercent !== undefined ? interestRatePercent : (product?.interest_rate_percent !== undefined ? product.interest_rate_percent : 2.99);
-  const effectiveInterestPayer = interestPayer || product?.interest_payer || 'buyer';
+  const effectiveInterestPayer = interestPayer || product?.interest_payer || 'producer';
 
   const handleCardNumber = (e) => {
     const masked = maskCardNumber(e.target.value);
@@ -76,6 +79,16 @@ export default function CheckoutPaymentMethods({
           )}
         </div>
       </div>
+
+      {/* Checkout Express com Carteiras Digitais Mobile (Apple Pay & Google Pay) */}
+      {product?.enable_digital_wallets !== false && !isMethodDisabled('digital_wallet') && (
+        <DigitalWalletButton
+          product={product}
+          totalPriceBrl={totalPriceBrl}
+          onPayWithWallet={onPayWithWallet}
+          submitting={submittingWallet}
+        />
+      )}
 
       {/* Abas de Pagamento */}
       <div className="checkout-payment-tabs" role="tablist">

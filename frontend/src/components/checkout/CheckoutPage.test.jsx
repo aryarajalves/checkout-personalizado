@@ -469,6 +469,20 @@ describe('CheckoutPage Component', () => {
       );
     });
   });
+
+  it('displays validation feedback near the submit button when clicking pay with empty required fields', async () => {
+    vi.spyOn(checkoutApi, 'fetchPublicProductApi').mockResolvedValue(mockProduct);
+
+    render(<CheckoutPage slug="curso-cripto-pro" />);
+
+    expect(await screen.findByTestId('checkout-page')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('checkout-submit-button'));
+
+    const errorBanner = await screen.findByTestId('checkout-submit-error');
+    expect(errorBanner).toBeInTheDocument();
+    expect(errorBanner).toHaveTextContent(/Preencha os campos obrigatórios destacados acima para continuar/i);
+  });
 });
 
 

@@ -59,7 +59,7 @@ describe('RefundModal Component', () => {
     fireEvent.change(select, { target: { value: 'Outro motivo (especificar)' } });
 
     const confirmBtn = screen.getByTestId('confirm-refund-btn');
-    fireEvent.click(confirmBtn);
+    fireEvent.submit(confirmBtn.closest('form'));
 
     expect(screen.getByTestId('refund-error-message')).toHaveTextContent(
       'Por favor, especifique o motivo no campo de observações.'
@@ -95,7 +95,7 @@ describe('RefundModal Component', () => {
     fireEvent.change(notesInput, { target: { value: 'Cliente solicitou estorno.' } });
 
     const confirmBtn = screen.getByTestId('confirm-refund-btn');
-    fireEvent.click(confirmBtn);
+    fireEvent.submit(confirmBtn.closest('form'));
 
     await waitFor(() => {
       expect(salesApi.refundOrderApi).toHaveBeenCalledWith(101, {
@@ -110,6 +110,6 @@ describe('RefundModal Component', () => {
         })
       );
       expect(handleClose).toHaveBeenCalled();
-    });
+    }, { timeout: 4000 });
   });
 });

@@ -1,8 +1,10 @@
 """
 Endpoints administrativos para Gestão de Cupons de Desconto.
 """
+import math
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,21 +12,41 @@ from app.api.v1.endpoints.users import get_current_user
 from app.models.user import User
 from app.models.coupon import Coupon
 from app.models.product import Product
-from app.schemas.coupon import CouponCreate, CouponUpdate, CouponResponse
+from app.schemas.coupon import CouponCreate, CouponUpdate, CouponResponse, PaginatedCouponResponse
 
 router = APIRouter()
 
-@router.get("", response_model=List[CouponResponse])
+@router.get("", response_model=PaginatedCouponResponse)
 def list_coupons(
     product_id: Optional[int] = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    search: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Lista todos os cupons de desconto cadastrados no painel admin."""
-    query = db.query(Coupon)
+    """Lista cupons de desconto com paginação real no banco e filtro no WHERE."""
+    base_query = db.query(Coupon)
     if product_id is not None:
-        query = query.filter(Coupon.product_id == product_id)
-    coupons = query.order_by(Coupon.created_at.desc()).all()
+        base_query = base_query.filter(Coupon.product_id == product_id)
+
+    active_count = base_query.filter(Coupon.is_active == True).with_entities(func.count(Coupon.id)).scalar() or 0
+    total_uses = base_query.with_entities(func.coalesce(func.sum(Coupon.current_uses), 0)).scalar() or 0
+
+    query = base_query
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Coupon.code.ilike(term),
+                Coupon.product.has(Product.name.ilike(term)),
+            )
+        )
+
+    total = query.with_entities(func.count(Coupon.id)).scalar() or 0
+    total_pages = max(1, math.ceil(total / limit)) if total > 0 else 1
+    offset = (page - 1) * limit
+    coupons = query.order_by(Coupon.created_at.desc(), Coupon.id.desc()).offset(offset).limit(limit).all()
 
     res = []
     for c in coupons:
@@ -32,7 +54,16 @@ def list_coupons(
         if c.product:
             c_dict.product_name = c.product.name
         res.append(c_dict)
-    return res
+
+    return PaginatedCouponResponse(
+        items=res,
+        total=total,
+        page=page,
+        limit=limit,
+        total_pages=total_pages,
+        active_count=int(active_count),
+        total_uses=int(total_uses),
+    )
 
 @router.post("", response_model=CouponResponse, status_code=status.HTTP_201_CREATED)
 def create_coupon(

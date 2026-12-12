@@ -70,10 +70,10 @@ export default function ProposalManagement() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/products', { headers: getHeaders() });
+      const res = await fetch('/api/v1/products?limit=100', { headers: getHeaders() });
       if (res.ok) {
         const data = await res.json();
-        setProducts(data || []);
+        setProducts(Array.isArray(data) ? data : (data?.items || []));
       }
     } catch (err) {
       console.error('Erro ao carregar produtos para propostas:', err);

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Repeat, CreditCard } from 'lucide-react';
+import { Repeat, CreditCard, FileText } from 'lucide-react';
 import SubscriptionManagement from '../SubscriptionManagement';
 import GatewayManagement from '../GatewayManagement';
+import FiscalManagement from '../fiscal/FiscalManagement';
 
 export default function FinanceHub({ currentUser, initialTab = 'subscriptions' }) {
   const [activeSubTab, setActiveSubTab] = useState(initialTab || 'subscriptions');
@@ -44,12 +45,23 @@ export default function FinanceHub({ currentUser, initialTab = 'subscriptions' }
           <CreditCard size={16} />
           Gateways & Split de Sócios
         </button>
+
+        <button
+          type="button"
+          className={`sales-tab-btn ${activeSubTab === 'fiscal' ? 'active' : ''}`}
+          onClick={() => setActiveSubTab('fiscal')}
+          data-testid="tab-finance-fiscal"
+        >
+          <FileText size={16} />
+          Notas Fiscais (eNotas)
+        </button>
       </div>
 
       {/* Tab Content */}
       <div>
         {activeSubTab === 'subscriptions' && <SubscriptionManagement currentUser={currentUser} />}
         {activeSubTab === 'gateways' && <GatewayManagement currentUser={currentUser} />}
+        {activeSubTab === 'fiscal' && <FiscalManagement currentUser={currentUser} />}
       </div>
     </div>
   );
